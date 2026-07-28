@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch the Potato! 🥔</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive;
+      background: linear-gradient(135deg, #1a0533 0%, #3d1a78 40%, #c84b11 100%);
+      user-select: none;
+      cursor: crosshair;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* HUD */
+    #ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 24px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 8px 20px;
+      color: white;
+      font-size: 1.4rem;
+      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    #timer-display.danger {
+      background: rgba(220, 50, 50, 0.65);
+      border-color: rgba(255, 100, 100, 0.6);
+      animation: timer-panic 0.35s infinite alternate;
+    }
+
+    /* Potato character */
+    #potato {
+      position: absolute;
+      font-size: 66px;
+      line-height: 1;
+      transform: translate(-50%, -50%);
+      cursor: none;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+      transition: font-size 0.1s;
+    }
+
+    #potato.fleeing {
+      animation: potato-scramble 0.14s infinite;
+    }
+
+    #potato.caught {
+      animation: potato-caught 0.65s ease-out forwards;
+    }
+
+    /* Floating catch messages */
+    .catch-message {
+      position: absolute;
+      pointer-events: none;
+      z-index: 20;
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: white;
+      text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+      transform: translateX(-50%);
+      animation: message-flyup 0.95s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    /* Particles */
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      font-size: 1.5rem;
+      z-index: 15;
+      transform: translate(-50%, -50%);
+      animation: particle-burst 0.7s ease-out forwards;
+    }
+
+    /* Overlay screens */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: rgba(10, 2, 20, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 30;
+      color: white;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .screen-overlay h1 {
+      font-size: clamp(2.4rem, 6vw, 4.8rem);
+      text-shadow: 3px 3px 0 #ff6b35, 5px 5px 0 rgba(255, 107, 53, 0.3);
+      line-height: 1.1;
+    }
+
+    .screen-overlay p {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      max-width: 520px;
+      line-height: 1.6;
+      opacity: 0.92;
+    }
+
+    .screen-overlay em {
+      color: #f7c59f;
+      font-style: normal;
+      font-weight: bold;
+    }
+
+    .btn-primary {
+      font-family: inherit;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      padding: 14px 48px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff6b35, #f7c59f);
+      color: #1a0533;
+      font-weight: bold;
+      cursor: pointer;
+      animation: btn-bounce 1.3s ease-in-out infinite;
+      box-shadow: 0 6px 24px rgba(255, 107, 53, 0.55);
+      transition: transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.06) !important;
+      animation: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97) !important;
+    }
+
+    #end-screen p.rating {
+      font-size: clamp(1.3rem, 3vw, 1.7rem);
+      color: #f7c59f;
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+    }
+
+    /* Keyframes */
+    @keyframes potato-scramble {
+      0%, 100% { transform: translate(-50%, -50%) rotate(-9deg) scale(1.06); }
+      50%       { transform: translate(-50%, -50%) rotate(9deg)  scale(0.96); }
+    }
+
+    @keyframes potato-caught {
+      0%   { transform: translate(-50%, -50%) scale(1)    rotate(0deg); }
+      20%  { transform: translate(-50%, -50%) scale(1.55) rotate(-28deg); }
+      40%  { transform: translate(-50%, -50%) scale(1.45) rotate(22deg); }
+      60%  { transform: translate(-50%, -50%) scale(1.25) rotate(-12deg); }
+      80%  { transform: translate(-50%, -50%) scale(1.1)  rotate(6deg); }
+      100% { transform: translate(-50%, -50%) scale(1)    rotate(0deg); }
+    }
+
+    @keyframes message-flyup {
+      0%   { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1.35); }
+      55%  { opacity: 1; transform: translateX(-50%) translateY(-55px)  scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-100px) scale(0.75); }
+    }
+
+    @keyframes particle-burst {
+      0%   { opacity: 1; transform: translate(calc(-50% + 0px), calc(-50% + 0px)) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.15); }
+    }
+
+    @keyframes btn-bounce {
+      0%, 100% { transform: scale(1)    translateY(0); }
+      50%       { transform: scale(1.05) translateY(-5px); }
+    }
+
+    @keyframes timer-panic {
+      from { transform: scale(1); }
+      to   { transform: scale(1.12); }
+    }
+
+    @keyframes end-entry {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    #end-screen { animation: end-entry 0.4s ease-out; }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+
+    <div id="potato">🥔</div>
+
+    <div id="ui-overlay" style="display:none">
+      <div class="hud-pill" id="score-display">🏆 <span id="score">0</span></div>
+      <div class="hud-pill" id="timer-display">⏱️ <span id="timer">30</span>s</div>
+      <div class="hud-pill" id="speed-display">⚡ <span id="speed-label">1.0×</span></div>
+    </div>
+
+    <div id="start-screen" class="screen-overlay">
+      <div style="font-size: clamp(4rem, 10vw, 8rem); line-height:1">🥔</div>
+      <h1>Catch the Potato!</h1>
+      <p>
+        This potato <em>absolutely does not</em> want to be caught.<br>
+        Move your mouse close and it will <em>PANIC and flee</em>.<br>
+        Click it before the 30-second timer runs out!<br>
+        Every catch makes it faster and more chaotic. 🤪
+      </p>
+      <button class="btn-primary" id="start-btn">Let's Go! 🎮</button>
+    </div>
+
+    <div id="end-screen" class="screen-overlay" style="display:none">
+      <div id="end-emoji" style="font-size: clamp(4rem, 10vw, 7rem); line-height:1">🥔</div>
+      <h1>Time's Up!</h1>
+      <p>You caught the potato <em id="final-score">0</em> time(s)!</p>
+      <p class="rating" id="silly-rating"></p>
+      <button class="btn-primary" id="restart-btn">Try Again! 🔄</button>
+    </div>
+
+  </div>
+
+  <script>
+    // ── Constants ────────────────────────────────────────────────────────────
+    const BASE_WANDER_SPEED = 90;   // px/sec during idle wander
+    const BASE_FLEE_SPEED   = 220;  // px/sec when fleeing
+    const FLEE_RADIUS       = 128;  // px: distance at which potato panics
+    const CATCH_RADIUS      = 42;   // px: click hitbox radius
+    const GAME_DURATION     = 30;   // seconds
+    const MARGIN            = 72;   // px: soft wall repulsion starts here
+    const REPULSE_STRENGTH  = 420;  // px/sec² repulsion near edges
+
+    const CATCH_MESSAGES = [
+      "NOOOO! 😱",
+      "Not the spuds!",
+      "My precious carbs!",
+      "HOW?! HOW?!",
+      "Unboilievable!",
+      "This is not mash-ticipated!",
+      "You're a-peeling wrong!",
+      "I HAVE A FAMILY!",
+      "The prophecy said I'd be free!",
+      "Spud-tacular catch!",
+      "Help me, other potatoes!",
+      "I am NOT fry material!",
+    ];
+
+    const PARTICLE_EMOJIS = ["⭐","✨","💥","🌟","🫘","🔥","💫","⚡"];
+
+    // ── DOM refs ──────────────────────────────────────────────────────────────
+    const gameContainer = document.getElementById("game-container");
+    const potatoEl      = document.getElementById("potato");
+    const startScreen   = document.getElementById("start-screen");
+    const endScreen     = document.getElementById("end-screen");
+    const uiOverlay     = document.getElementById("ui-overlay");
+    const scoreEl       = document.getElementById("score");
+    const timerEl       = document.getElementById("timer");
+    const speedLabelEl  = document.getElementById("speed-label");
+    const timerDisplay  = document.getElementById("timer-display");
+    const finalScoreEl  = document.getElementById("final-score");
+    const sillyRatingEl = document.getElementById("silly-rating");
+    const endEmojiEl    = document.getElementById("end-emoji");
+
+    // ── Game state ────────────────────────────────────────────────────────────
+    let state;          // 'start' | 'playing' | 'caught' | 'end'
+    let potatoX, potatoY;
+    let vx, vy;
+    let wanderAngle;
+    let wanderDriftTimer;
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let score;
+    let timeLeft;
+    let speedMultiplier;
+    let catchAnimTimer;
+    let lastTimestamp = null;
+    let msgIndex = 0;   // rotate through messages so they don't repeat immediately
+
+    function W() { return window.innerWidth; }
+    function H() { return window.innerHeight; }
+
+    // ── State machine ─────────────────────────────────────────────────────────
+    function setState(newState) {
+      state = newState;
+
+      if (newState === 'start') {
+        startScreen.style.display = 'flex';
+        endScreen.style.display   = 'none';
+        uiOverlay.style.display   = 'none';
+        potatoEl.style.display    = 'none';
+        resetGameVars();
+      }
+
+      else if (newState === 'playing') {
+        startScreen.style.display = 'none';
+        endScreen.style.display   = 'none';
+        uiOverlay.style.display   = 'flex';
+        potatoEl.style.display    = '';
+        potatoEl.classList.remove('fleeing', 'caught');
+        potatoEl.textContent = '🥔';
+        updateHUD();
+      }
+
+      else if (newState === 'caught') {
+        catchAnimTimer = 650;
+        potatoEl.classList.remove('fleeing');
+        potatoEl.classList.add('caught');
+        potatoEl.textContent = '😵';
+        setTimeout(() => potatoEl.classList.remove('caught'), 650);
+      }
+
+      else if (newState === 'end') {
+        uiOverlay.style.display = 'none';
+        endScreen.style.display = 'flex';
+        finalScoreEl.textContent = score;
+        sillyRatingEl.textContent = getSillyRating(score);
+        endEmojiEl.textContent = score >= 10 ? '👑' : score >= 5 ? '🏆' : '😅';
+      }
+    }
+
+    function resetGameVars() {
+      score           = 0;
+      timeLeft        = GAME_DURATION;
+      speedMultiplier = 1.0;
+      catchAnimTimer  = 0;
+      vx = vy         = 0;
+      potatoX         = W() / 2;
+      potatoY         = H() / 2;
+      wanderAngle     = Math.random() * Math.PI * 2;
+      wanderDriftTimer = 1400;
+    }
+
+    function seedPotatoPosition() {
+      // Place the potato in a random position away from edges
+      potatoX = 120 + Math.random() * (W() - 240);
+      potatoY = 120 + Math.random() * (H() - 240);
+      vx = vy = 0;
+      wanderAngle = Math.random() * Math.PI * 2;
+      wanderDriftTimer = 800;
+    }
+
+    // ── HUD ───────────────────────────────────────────────────────────────────
+    function updateHUD() {
+      scoreEl.textContent = score;
+      timerEl.textContent = Math.ceil(timeLeft);
+      speedLabelEl.textContent = speedMultiplier.toFixed(1) + '×';
+      if (timeLeft <= 10) {
+        timerDisplay.classList.add('danger');
+      } else {
+        timerDisplay.classList.remove('danger');
+      }
+    }
+
+    // ── Silly rating ──────────────────────────────────────────────────────────
+    function getSillyRating(s) {
+      if (s === 0) return "The potato laughs at you. 🥔😂";
+      if (s <= 2)  return "A fingerling at best. 🤏 Barely edible.";
+      if (s <= 4)  return "A respectable russet. 🥔 Not bad!";
+      if (s <= 6)  return "The Potato Whisperer! ✨ It fears you.";
+      if (s <= 9)  return "Legendary Spud Hunter! 🏆 Incredible.";
+      if (s <= 12) return "Are you even human?! 🤖 Stop it.";
+      return "THE POTATO FEARS YOUR NAME. 👑🥔🔥";
+    }
+
+    // ── Physics ───────────────────────────────────────────────────────────────
+    function updatePhysics(delta) {
+      const dt = delta / 1000; // seconds
+
+      const dx   = potatoX - mouseX;
+      const dy   = potatoY - mouseY;
+      const dist = Math.hypot(dx, dy);
+
+      // Decide flee vs wander and update expression
+      if (dist < FLEE_RADIUS) {
+        // FLEE MODE — panicky and wobbly
+        potatoEl.classList.add('fleeing');
+
+        let fleeAngle = Math.atan2(dy, dx);
+        // Panic wobble: re-randomize angle every frame so the potato scrambles
+        fleeAngle += (Math.random() - 0.5) * 0.5;
+
+        // Rare fake-out: potato briefly moves toward cursor then corrects
+        if (Math.random() < 0.025) {
+          fleeAngle += Math.PI;
+        }
+
+        // Extra burst when cursor is very close
+        const proximityFactor = dist < 60 ? 1.65 : 1.0;
+        const fleeSpeed = BASE_FLEE_SPEED * speedMultiplier * proximityFactor;
+
+        vx = Math.cos(fleeAngle) * fleeSpeed;
+        vy = Math.sin(fleeAngle) * fleeSpeed;
+        wanderAngle = fleeAngle; // keep wander direction in sync for smooth handoff
+
+        // Expression based on proximity
+        if (dist < 60) {
+          potatoEl.textContent = '😱';
+        } else {
+          potatoEl.textContent = '😰';
+        }
+
+      } else {
+        // WANDER MODE — lazy drift
+        potatoEl.classList.remove('fleeing');
+        potatoEl.textContent = '🥔';
+
+        // Slow angle drift each frame
+        wanderAngle += (Math.random() - 0.5) * 0.07;
+
+        // Periodic random direction snaps
+        wanderDriftTimer -= delta;
+        if (wanderDriftTimer <= 0) {
+          wanderAngle = Math.random() * Math.PI * 2;
+          wanderDriftTimer = 1200 + Math.random() * 1100;
+        }
+
+        const speed = BASE_WANDER_SPEED * speedMultiplier;
+        vx = Math.cos(wanderAngle) * speed;
+        vy = Math.sin(wanderAngle) * speed;
+      }
+
+      // Soft wall repulsion (pushes potato away from edges before it hits)
+      if (potatoX < MARGIN) {
+        vx += REPULSE_STRENGTH * (MARGIN - potatoX) / MARGIN;
+      }
+      if (potatoX > W() - MARGIN) {
+        vx -= REPULSE_STRENGTH * (potatoX - (W() - MARGIN)) / MARGIN;
+      }
+      if (potatoY < MARGIN) {
+        vy += REPULSE_STRENGTH * (MARGIN - potatoY) / MARGIN;
+      }
+      if (potatoY > H() - MARGIN) {
+        vy -= REPULSE_STRENGTH * (potatoY - (H() - MARGIN)) / MARGIN;
+      }
+
+      // Integrate position
+      potatoX += vx * dt;
+      potatoY += vy * dt;
+
+      // Hard clamp as safety net
+      potatoX = Math.max(44, Math.min(W() - 44, potatoX));
+      potatoY = Math.max(44, Math.min(H() - 44, potatoY));
+
+      // Apply to DOM
+      potatoEl.style.left = potatoX + 'px';
+      potatoEl.style.top  = potatoY + 'px';
+    }
+
+    // ── Timer ─────────────────────────────────────────────────────────────────
+    function updateTimer(delta) {
+      timeLeft -= delta / 1000;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        updateHUD();
+        setState('end');
+        return;
+      }
+      updateHUD();
+    }
+
+    // ── Catch logic ───────────────────────────────────────────────────────────
+    function triggerCatch() {
+      score++;
+      speedMultiplier = Math.min(1.0 + score * 0.28, 3.8);
+
+      showCatchMessage(potatoX, potatoY);
+      spawnParticles(potatoX, potatoY);
+      setState('caught');
+    }
+
+    function showCatchMessage(x, y) {
+      const msg = document.createElement('div');
+      msg.className = 'catch-message';
+      msg.textContent = CATCH_MESSAGES[msgIndex % CATCH_MESSAGES.length];
+      msgIndex++;
+      msg.style.left = x + 'px';
+      msg.style.top  = (y - 20) + 'px';
+      gameContainer.appendChild(msg);
+      setTimeout(() => msg.remove(), 980);
+    }
+
+    function spawnParticles(x, y) {
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElement('span');
+        p.className = 'particle';
+        p.textContent = PARTICLE_EMOJIS[Math.floor(Math.random() * PARTICLE_EMOJIS.length)];
+        p.style.left = x + 'px';
+        p.style.top  = y + 'px';
+        const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+        const radius = 55 + Math.random() * 55;
+        p.style.setProperty('--tx', Math.cos(angle) * radius + 'px');
+        p.style.setProperty('--ty', Math.sin(angle) * radius + 'px');
+        gameContainer.appendChild(p);
+        setTimeout(() => p.remove(), 720);
+      }
+    }
+
+    // ── Game loop ─────────────────────────────────────────────────────────────
+    function gameLoop(timestamp) {
+      requestAnimationFrame(gameLoop);
+
+      if (lastTimestamp === null) {
+        lastTimestamp = timestamp;
+        return;
+      }
+
+      const delta = Math.min(timestamp - lastTimestamp, 100); // cap at 100ms
+      lastTimestamp = timestamp;
+
+      if (state === 'playing') {
+        updateTimer(delta);
+        if (state !== 'playing') return; // timer may have triggered 'end'
+        updatePhysics(delta);
+      }
+
+      else if (state === 'caught') {
+        catchAnimTimer -= delta;
+        if (catchAnimTimer <= 0) {
+          seedPotatoPosition();
+          setState('playing');
+        }
+      }
+    }
+
+    // ── Input ─────────────────────────────────────────────────────────────────
+    document.addEventListener('mousemove', e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+
+    document.addEventListener('mousedown', e => {
+      if (state !== 'playing') return;
+      const dx = e.clientX - potatoX;
+      const dy = e.clientY - potatoY;
+      if (Math.hypot(dx, dy) < CATCH_RADIUS) {
+        triggerCatch();
+      }
+    });
+
+    // Touch support
+    document.addEventListener('touchmove', e => {
+      e.preventDefault();
+      mouseX = e.touches[0].clientX;
+      mouseY = e.touches[0].clientY;
+    }, { passive: false });
+
+    document.addEventListener('touchstart', e => {
+      mouseX = e.touches[0].clientX;
+      mouseY = e.touches[0].clientY;
+      if (state !== 'playing') return;
+      const dx = mouseX - potatoX;
+      const dy = mouseY - potatoY;
+      if (Math.hypot(dx, dy) < CATCH_RADIUS + 12) {
+        e.preventDefault();
+        triggerCatch();
+      }
+    }, { passive: false });
+
+    // Buttons
+    document.getElementById('start-btn').addEventListener('click', () => {
+      resetGameVars();
+      seedPotatoPosition();
+      setState('playing');
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      resetGameVars();
+      seedPotatoPosition();
+      setState('playing');
+    });
+
+    // ── Boot ──────────────────────────────────────────────────────────────────
+    setState('start');
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
