@@ -69,7 +69,7 @@ $DX \
 # ── Step 5: Package APK ───────────────────────────────────────────────────────
 echo "[5/6] Packaging APK..."
 cp "$BUILD_DIR/app_res.apk" "$BUILD_DIR/app_unaligned.apk"
-(cd "$BUILD_DIR" && zip -j app_unaligned.apk classes.dex)
+(cd "$BUILD_DIR" && zip -j -0 -X app_unaligned.apk classes.dex)
 
 # Zipalign (must be done BEFORE signing with apksigner v2+)
 $ZIPALIGN -f 4 "$BUILD_DIR/app_unaligned.apk" "$BUILD_DIR/app_aligned.apk"
