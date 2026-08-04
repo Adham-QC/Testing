@@ -91,8 +91,15 @@ a store listing.
 **Logic**, on any machine:
 
 ```bash
-./gradlew :core:test     # 81 tests: parser corpus, amount precision, bucket maths
+./gradlew :core:test        # 92 tests: parser corpus, amount precision, bucket maths
+python3 tools/verify_sql.py # the analytics SQL, against data shaped like real messages
 ```
+
+`verify_sql.py` exists because the queries that produce every figure in the app cannot run
+without an Android SDK. It checks the things most worth being sure of — the credit card
+never reaching a total, instant transfers counting only once a source is nominated, manual
+exclusions and untracking taking effect. It copies the SQL rather than importing it, so it
+is a safety net, not a substitute for Room DAO tests.
 
 The parser corpus in `core/src/test/kotlin/.../SmsTransactionParserTest.kt` covers the cases
 that actually go wrong: `debit card` vs `credit card` wording flipping the sign, the closing
@@ -129,16 +136,25 @@ history imports, and re-running the import from Settings adds nothing.
 
 ## Status and known gaps
 
-- **`:core` is verified** — 81 tests pass.
+- **`:core` is verified** — 92 tests pass, and the analytics SQL passes `verify_sql.py`.
+- **The parser is calibrated against real SAIB messages, in English.** Sixteen real alerts
+  are in the corpus. Calibrating against them found four defects worth knowing about, all
+  fixed: credit-card purchases were being booked as *income* (the card is branded "Credit
+  Titanium Card", and the guard against reading the brand as a direction only looked one
+  word ahead); `EGP140.00` was not recognised as a currency because there is no word
+  boundary between `P` and `1`; outgoing InstaPay transfers did not parse at all, having no
+  debit verb in them; and five-digit account tails masked as `xx10240` were dropped.
+- **Arabic message formats are not calibrated.** Every sample was English. The Arabic
+  patterns are best-effort and untested against anything real.
 - **`:app` has never been compiled.** It was written in an environment whose network policy
   blocks `dl.google.com` and `maven.google.com`, so no Android SDK could be installed and no
   AndroidX dependency could be resolved. Expect to fix a few things on the first real build.
   The versions in `gradle/libs.versions.toml` are marked according to whether they were
   actually resolution-checked; the Maven Central ones were, the Google-hosted ones could not
   be.
-- **Parser accuracy against your bank is unproven.** The corpus proves the logic is right,
-  not that the rules match the exact wording CIB or NBE use. Install it, check
-  **Settings → Unrecognised messages**, and the rules can be tightened against real text.
+- **A card and an account are separate entries.** Salary credits name the account they land
+  in; purchases name the card. Both need marking as Debit on the Cards screen or half your
+  money is missing from the totals.
 - Transaction time is the SMS arrival time. Banks send within seconds, and parsing dates out
   of message bodies would be wrong more often than this is.
 - No categories, budgets or export yet — v1 is totals and trends.
