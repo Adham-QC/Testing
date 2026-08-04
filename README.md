@@ -49,10 +49,23 @@ One SQL predicate implements it, in `Daos.kt`:
 t.isExcluded = 0 AND c.type = 'DEBIT' AND c.isTracked = 1
 ```
 
-Nothing in an SMS says whether a card is debit or credit, so classifying your two cards is
-the one bit of setup the app cannot do for you — the **Cards** screen. Until a card is
+Nothing in an SMS says whether a card is debit or credit, so classifying your sources is the
+one bit of setup the app cannot do for you — the **Cards** screen. Until a source is
 classified, its transactions are excluded, and the dashboard says so rather than showing a
 confident but incomplete number.
+
+Getting `c` — the *effective* source — right takes two hops:
+
+```sql
+JOIN cards AS named ON named.last4 = COALESCE(t.cardLast4, :defaultLast4)
+JOIN cards AS c     ON c.last4     = COALESCE(named.aliasOf, named.last4)
+```
+
+The first hop covers messages that name no account at all (instant transfers routinely
+don't) by falling back to a source you nominate. The second resolves a card to the account
+behind it. Both are applied at query time rather than written into the row, so the stored
+data stays an honest record of what the message actually said, and changing either setting
+retroactively fixes every transaction already imported — no migration, no bulk update.
 
 ---
 
@@ -152,9 +165,11 @@ history imports, and re-running the import from Settings adds nothing.
   The versions in `gradle/libs.versions.toml` are marked according to whether they were
   actually resolution-checked; the Maven Central ones were, the Google-hosted ones could not
   be.
-- **A card and an account are separate entries.** Salary credits name the account they land
-  in; purchases name the card. Both need marking as Debit on the Cards screen or half your
-  money is missing from the totals.
+- **A card and its account arrive as two entries; link them.** Salary credits quote the
+  account tail, purchases quote the card tail, but they are one pot of money. The Cards
+  screen has a "same account as" control — link the account to the card and it inherits the
+  card's classification, so you set things up once instead of twice. Leaving them unlinked
+  and classifying only one silently drops the other's transactions from every total.
 - Transaction time is the SMS arrival time. Banks send within seconds, and parsing dates out
   of message bodies would be wrong more often than this is.
 - No categories, budgets or export yet — v1 is totals and trends.

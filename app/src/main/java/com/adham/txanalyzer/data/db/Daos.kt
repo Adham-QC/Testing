@@ -35,9 +35,15 @@ private const val COUNTED = """
  * When no default is configured, `:defaultLast4` is null, the join finds nothing, and
  * unidentified transactions stay out of the totals -- with
  * [TransactionDao.observeUnassignedCount] reporting them so the gap is visible.
+ *
+ * The second hop resolves [CardEntity.aliasOf]: a debit card and the account behind it are
+ * one pot of money under two identifiers, so whichever name the message quoted, the
+ * classification and tracking of the *linked* source is what decides whether the row
+ * counts. `c` is therefore always the effective source, and [COUNTED] needs no changes.
  */
 private const val JOIN_SOURCE = """
-    JOIN cards AS c ON c.last4 = COALESCE(t.cardLast4, :defaultLast4)
+    JOIN cards AS named ON named.last4 = COALESCE(t.cardLast4, :defaultLast4)
+    JOIN cards AS c ON c.last4 = COALESCE(named.aliasOf, named.last4)
 """
 
 @Dao
@@ -91,7 +97,13 @@ interface CardDao {
     @Query("SELECT * FROM cards WHERE last4 = :last4")
     suspend fun byLast4(last4: String): CardEntity?
 
-    @Query("SELECT COUNT(*) FROM cards WHERE type = 'UNKNOWN'")
+    /**
+     * Sources still needing a debit/credit decision.
+     *
+     * Linked names are skipped: they inherit whatever the source they point at is set to,
+     * so nagging about them would be asking for a decision that has no effect.
+     */
+    @Query("SELECT COUNT(*) FROM cards WHERE type = 'UNKNOWN' AND aliasOf IS NULL")
     fun observeUnclassifiedCount(): Flow<Int>
 
     @Query("SELECT last4 FROM cards WHERE isDefault = 1 LIMIT 1")
@@ -112,6 +124,13 @@ interface CardDao {
         clearDefaults()
         markDefault(last4)
     }
+
+    @Query("UPDATE cards SET aliasOf = :aliasOf WHERE last4 = :last4")
+    suspend fun setAliasOf(last4: String, aliasOf: String?)
+
+    /** Anything already pointing at [last4], used to reject chains of links. */
+    @Query("SELECT COUNT(*) FROM cards WHERE aliasOf = :last4")
+    suspend fun countLinksTo(last4: String): Int
 }
 
 @Dao

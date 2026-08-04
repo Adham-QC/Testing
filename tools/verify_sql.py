@@ -21,6 +21,7 @@ CREATE TABLE cards (
   type TEXT NOT NULL,
   isTracked INTEGER NOT NULL,
   isDefault INTEGER NOT NULL,
+  aliasOf TEXT,
   firstSeenAtMillis INTEGER NOT NULL
 );
 CREATE TABLE transactions (
@@ -44,7 +45,8 @@ COUNTED = """
     AND c.isTracked = 1
 """
 JOIN_SOURCE = """
-    JOIN cards AS c ON c.last4 = COALESCE(t.cardLast4, :defaultLast4)
+    JOIN cards AS named ON named.last4 = COALESCE(t.cardLast4, :defaultLast4)
+    JOIN cards AS c ON c.last4 = COALESCE(named.aliasOf, named.last4)
 """
 
 TOTALS = f"""
@@ -76,13 +78,19 @@ UNASSIGNED = """
 db = sqlite3.connect(":memory:")
 db.executescript(SCHEMA)
 
-# The three sources the real messages reveal.
+UNCLASSIFIED = """
+        SELECT COUNT(*) FROM cards WHERE type = 'UNKNOWN' AND aliasOf IS NULL
+"""
+
+# The three identifiers the real messages reveal. 0949 is the debit card belonging to
+# account 10240 -- one account, two names -- so 10240 is linked to it and inherits its
+# classification. Only 0949 and the credit card are independent sources.
 db.executemany(
-    "INSERT INTO cards VALUES (?,?,?,?,?,?)",
+    "INSERT INTO cards VALUES (?,?,?,?,?,?,?)",
     [
-        ("0949", "Debit Titanium", "DEBIT", 1, 0, 0),   # the debit card
-        ("10240", "Salary account", "DEBIT", 1, 0, 0),  # where salary lands
-        ("7788", "Credit Titanium", "CREDIT", 1, 0, 0), # must never be counted
+        ("0949", "Debit Titanium", "DEBIT", 1, 0, None, 0),
+        ("10240", "Salary account", "UNKNOWN", 1, 0, "0949", 0),
+        ("7788", "Credit Titanium", "CREDIT", 1, 0, None, 0),
     ],
 )
 
@@ -119,9 +127,14 @@ def totals(default):
     return db.execute(TOTALS, {**WINDOW, "defaultLast4": default}).fetchone()
 
 
-print("=== No default source configured ===")
+print("=== The linked account inherits the card's classification ===")
+# 10240 is UNKNOWN in its own right. If the link were not resolved, the salary paid into
+# it would be excluded and the user's income would read as zero.
 inc, exp, cnt = totals(None)
-check("income", inc, 3_000_000)
+check("salary counted through the link", inc, 3_000_000)
+check("linked account raises no 'unclassified' nag", db.execute(UNCLASSIFIED).fetchone()[0], 0)
+
+print("\n=== No default source configured ===")
 check("expense", exp, sum(PURCHASES))
 check("counted rows", cnt, len(PURCHASES) + 1)
 check(
@@ -130,7 +143,8 @@ check(
     4,
 )
 
-print("\n=== Default source = the salary account ===")
+print("\n=== Default source = the salary account (itself a linked name) ===")
+# Nominating the *linked* name must work too: it resolves to 0949 before the debit test.
 inc, exp, cnt = totals("10240")
 check("income picks up incoming InstaPay", inc, 3_000_000 + 14_000 + 5_000)
 check("expense picks up outgoing InstaPay", exp, sum(PURCHASES) + 10_600 + 25_001)
@@ -152,10 +166,26 @@ _, exp, _ = totals("10240")
 check("expense drops the excluded ATM withdrawal", exp, sum(PURCHASES) - 100_500 + 10_600 + 25_001)
 db.execute("UPDATE transactions SET isExcluded = 0 WHERE amountMinor = 100500")
 
-print("\n=== Untracking the debit card removes it ===")
+print("\n=== Untracking the card empties the account entirely ===")
+# Everything routes to 0949: purchases name it, the salary reaches it through the link,
+# and the unnamed transfers reach it through the default. Untracking it therefore zeroes
+# all three. Anything less would be incoherent -- there would be no account left for the
+# survivors to belong to.
 db.execute("UPDATE cards SET isTracked = 0 WHERE last4 = '0949'")
-_, exp, _ = totals("10240")
-check("only InstaPay spending remains", exp, 10_600 + 25_001)
+inc, exp, cnt = totals("10240")
+check("no spending survives", exp, 0)
+check("no income survives", inc, 0)
+check("nothing counted at all", cnt, 0)
+db.execute("UPDATE cards SET isTracked = 1 WHERE last4 = '0949'")
+
+print("\n=== Unlinking splits them back into two independent sources ===")
+db.execute("UPDATE cards SET aliasOf = NULL WHERE last4 = '10240'")
+inc, exp, _ = totals("10240")
+# 10240 reverts to UNKNOWN, so the salary paid into it -- and the transfers defaulted to
+# it -- stop counting until it is classified in its own right.
+check("salary and transfers drop out", inc, 0)
+check("card spending is unaffected", exp, sum(PURCHASES))
+check("and 10240 is nagged about again", db.execute(UNCLASSIFIED).fetchone()[0], 1)
 
 print()
 if failures:

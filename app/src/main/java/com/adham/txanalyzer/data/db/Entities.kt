@@ -63,6 +63,19 @@ data class CardEntity(
      * means the totals are quietly wrong. At most one row should have this set.
      */
     val isDefault: Boolean = false,
+    /**
+     * Points at another source that this one is merely a second name for.
+     *
+     * A debit card and the account behind it are one pot of money with two identifiers:
+     * purchases quote the card's tail, the salary credit quotes the account's. Modelling
+     * them as separate sources would make you classify the same account twice, and
+     * forgetting the second one silently drops your entire income from the totals.
+     *
+     * Linking is resolved at query time, so classification, tracking and the totals all
+     * follow the source this points to. Only one level is supported -- a link must point
+     * at a real source, never at another link.
+     */
+    val aliasOf: String? = null,
     val firstSeenAtMillis: Long,
 )
 

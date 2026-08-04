@@ -71,8 +71,9 @@ fun CardsScreen(
         item {
             Text(
                 text = "Only sources marked Debit and left tracked are counted in your " +
-                    "totals. Both your card and the account your salary lands in need " +
-                    "marking — they are separate entries here, but the same money.",
+                    "totals. If two entries here are really one account — a card and the " +
+                    "account behind it — link them, and the second inherits the first's " +
+                    "settings.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -80,9 +81,12 @@ fun CardsScreen(
         items(cards, key = { it.last4 }) { card ->
             CardRow(
                 card = card,
+                // Only unlinked sources can be linked to, so a chain can never be built.
+                linkTargets = cards.filter { it.last4 != card.last4 && it.aliasOf == null },
                 onLabelChange = { viewModel.setLabel(card, it) },
                 onTypeChange = { viewModel.setType(card, it) },
                 onTrackedChange = { viewModel.setTracked(card, it) },
+                onLinkChange = { viewModel.setLink(card, it) },
                 onDefaultChange = { makeDefault ->
                     if (makeDefault) viewModel.makeDefault(card) else viewModel.clearDefault()
                 },
@@ -94,12 +98,15 @@ fun CardsScreen(
 @Composable
 private fun CardRow(
     card: CardEntity,
+    linkTargets: List<CardEntity>,
     onLabelChange: (String) -> Unit,
     onTypeChange: (CardType) -> Unit,
     onTrackedChange: (Boolean) -> Unit,
+    onLinkChange: (String?) -> Unit,
     onDefaultChange: (Boolean) -> Unit,
 ) {
-    val needsAttention = card.type == CardType.UNKNOWN
+    val isLinked = card.aliasOf != null
+    val needsAttention = card.type == CardType.UNKNOWN && !isLinked
 
     Card(
         colors = if (needsAttention) {
@@ -124,6 +131,40 @@ private fun CardRow(
                     .fillMaxWidth()
                     .padding(top = 12.dp),
             )
+
+            if (linkTargets.isNotEmpty()) {
+                Text(
+                    text = "Same account as",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !isLinked,
+                        onClick = { onLinkChange(null) },
+                        label = { Text("On its own") },
+                    )
+                    linkTargets.forEach { target ->
+                        FilterChip(
+                            selected = card.aliasOf == target.last4,
+                            onClick = { onLinkChange(target.last4) },
+                            label = { Text("•••• ${target.last4}") },
+                        )
+                    }
+                }
+            }
+
+            // A linked entry has no settings of its own -- everything below follows the
+            // source it points at. Showing dead controls would imply otherwise.
+            if (isLinked) {
+                Text(
+                    text = "Counted as part of •••• ${card.aliasOf}, and follows its settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                return@Column
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

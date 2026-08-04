@@ -45,6 +45,26 @@ class CardsViewModel @Inject constructor(
         viewModelScope.launch { cardDao.clearDefaults() }
     }
 
+    /**
+     * Declares [card] to be another name for [targetLast4] -- a debit card and the account
+     * behind it, typically. Pass null to unlink.
+     *
+     * Refuses to build a chain. The query that resolves links takes exactly one hop, so a
+     * link pointing at another link would leave transactions attributed to something that
+     * is itself not a real source, and they would silently stop counting.
+     */
+    fun setLink(card: CardEntity, targetLast4: String?) {
+        if (targetLast4 == card.last4) return
+        viewModelScope.launch {
+            if (targetLast4 != null) {
+                val target = cardDao.byLast4(targetLast4) ?: return@launch
+                if (target.aliasOf != null) return@launch
+                if (cardDao.countLinksTo(card.last4) > 0) return@launch
+            }
+            cardDao.setAliasOf(card.last4, targetLast4)
+        }
+    }
+
     private fun update(card: CardEntity) {
         viewModelScope.launch { cardDao.update(card) }
     }
