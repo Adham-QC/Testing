@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import com.adham.txanalyzer.core.model.CardType
@@ -13,15 +14,30 @@ import kotlinx.coroutines.flow.Flow
  * The predicate that implements "debit card only".
  *
  * Every figure the dashboard shows passes through this. A transaction counts when its
- * card is classified [CardType.DEBIT], the card is still tracked, and the row has not been
- * excluded by hand. Transactions whose card could not be identified are *not* counted --
- * see [TransactionDao.countUnassigned], which surfaces them so they can be assigned rather
- * than quietly vanishing.
+ * source is classified [CardType.DEBIT], the source is still tracked, and the row has not
+ * been excluded by hand.
  */
 private const val COUNTED = """
     t.isExcluded = 0
     AND c.type = 'DEBIT'
     AND c.isTracked = 1
+"""
+
+/**
+ * Resolves a transaction to its money source, falling back to the default when the message
+ * named no account.
+ *
+ * The fallback is applied at query time rather than written into the row, for two reasons:
+ * the stored data stays an honest record of what the message actually said, and choosing a
+ * default later retroactively fixes every transaction already imported, with no migration
+ * and no bulk update.
+ *
+ * When no default is configured, `:defaultLast4` is null, the join finds nothing, and
+ * unidentified transactions stay out of the totals -- with
+ * [TransactionDao.observeUnassignedCount] reporting them so the gap is visible.
+ */
+private const val JOIN_SOURCE = """
+    JOIN cards AS c ON c.last4 = COALESCE(t.cardLast4, :defaultLast4)
 """
 
 @Dao
@@ -77,6 +93,25 @@ interface CardDao {
 
     @Query("SELECT COUNT(*) FROM cards WHERE type = 'UNKNOWN'")
     fun observeUnclassifiedCount(): Flow<Int>
+
+    @Query("SELECT last4 FROM cards WHERE isDefault = 1 LIMIT 1")
+    fun observeDefaultLast4(): Flow<String?>
+
+    @Query("UPDATE cards SET isDefault = 0")
+    suspend fun clearDefaults()
+
+    @Query("UPDATE cards SET isDefault = 1 WHERE last4 = :last4")
+    suspend fun markDefault(last4: String)
+
+    /**
+     * Moves the default to [last4]. Atomic, so there is never a moment with two defaults
+     * (which would make `LIMIT 1` above pick one arbitrarily) or none.
+     */
+    @Transaction
+    suspend fun makeDefault(last4: String) {
+        clearDefaults()
+        markDefault(last4)
+    }
 }
 
 @Dao
@@ -100,14 +135,18 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.* FROM transactions AS t
-        JOIN cards AS c ON t.cardLast4 = c.last4
+        $JOIN_SOURCE
         WHERE $COUNTED
           AND t.occurredAtMillis >= :fromMillis
           AND t.occurredAtMillis < :untilMillis
         ORDER BY t.occurredAtMillis ASC
         """,
     )
-    fun observeCountedBetween(fromMillis: Long, untilMillis: Long): Flow<List<TransactionEntity>>
+    fun observeCountedBetween(
+        fromMillis: Long,
+        untilMillis: Long,
+        defaultLast4: String?,
+    ): Flow<List<TransactionEntity>>
 
     /**
      * Headline totals, computed in SQL because this runs over the entire history on every
@@ -120,13 +159,17 @@ interface TransactionDao {
           COALESCE(SUM(CASE WHEN t.direction = 'OUT' THEN t.amountMinor ELSE 0 END), 0) AS expenseMinor,
           COUNT(*) AS transactionCount
         FROM transactions AS t
-        JOIN cards AS c ON t.cardLast4 = c.last4
+        $JOIN_SOURCE
         WHERE $COUNTED
           AND t.occurredAtMillis >= :fromMillis
           AND t.occurredAtMillis < :untilMillis
         """,
     )
-    fun observeTotals(fromMillis: Long, untilMillis: Long): Flow<FlowTotals>
+    fun observeTotals(
+        fromMillis: Long,
+        untilMillis: Long,
+        defaultLast4: String?,
+    ): Flow<FlowTotals>
 
     /**
      * Everything, counted or not, for the browsable list. Ordered newest first because
@@ -143,16 +186,19 @@ interface TransactionDao {
     fun observeRecent(query: String, limit: Int): Flow<List<TransactionEntity>>
 
     /**
-     * Transactions whose card could not be read out of the message.
+     * Transactions the message gave no account for, and that no default is covering.
      *
      * These are invisible to every total, so the dashboard warns about them rather than
-     * letting the user believe the numbers are complete.
+     * letting the user believe the numbers are complete. Once a default source is chosen
+     * the `:defaultLast4 IS NULL` clause makes this zero, because they are being counted.
      */
-    @Query("SELECT COUNT(*) FROM transactions WHERE cardLast4 IS NULL AND isExcluded = 0")
-    fun observeUnassignedCount(): Flow<Int>
-
-    @Query("SELECT COUNT(*) FROM transactions WHERE cardLast4 IS NULL AND isExcluded = 0")
-    suspend fun countUnassigned(): Int
+    @Query(
+        """
+        SELECT COUNT(*) FROM transactions
+        WHERE cardLast4 IS NULL AND isExcluded = 0 AND :defaultLast4 IS NULL
+        """,
+    )
+    fun observeUnassignedCount(defaultLast4: String?): Flow<Int>
 
     @Query("SELECT MIN(occurredAtMillis) FROM transactions")
     suspend fun earliestOccurredAtMillis(): Long?

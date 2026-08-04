@@ -118,9 +118,6 @@ private fun MainScaffold() {
             composable(Destination.Dashboard.route) {
                 DashboardScreen(
                     onOpenCards = { navController.navigateToTab(Destination.Cards.route) },
-                    onOpenTransactions = {
-                        navController.navigateToTab(Destination.Transactions.route)
-                    },
                 )
             }
             composable(Destination.Transactions.route) { TransactionsScreen() }

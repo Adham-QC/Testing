@@ -33,7 +33,6 @@ import com.adham.txanalyzer.ui.theme.FlowColors
 @Composable
 fun DashboardScreen(
     onOpenCards: () -> Unit,
-    onOpenTransactions: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -78,10 +77,11 @@ fun DashboardScreen(
 
         if (state.unassignedCount > 0) {
             AttentionCard(
-                text = "${state.unassignedCount} transaction(s) had no card number in the " +
-                    "message, so they are not counted in the totals.",
-                actionLabel = "Review them",
-                onAction = onOpenTransactions,
+                text = "${state.unassignedCount} transaction(s) named no account in the " +
+                    "message — instant transfers usually don't — so they are not counted. " +
+                    "Pick a source to attribute them to on the Cards screen.",
+                actionLabel = "Choose a source",
+                onAction = onOpenCards,
             )
         }
     }

@@ -14,13 +14,21 @@ object Currencies {
      * `L.E.` is preferred over a bare `L`, and the multi-character Arabic forms win over
      * their prefixes.
      *
-     * Every latin-alphabet alternative is word-anchored. Without the leading `\b`, the
-     * `LE` alias matches the tail of ordinary words -- "SALE 250" would otherwise be read
-     * as 250 pounds.
+     * Every latin-alphabet alternative carries a leading `\b`. Without it the `LE` alias
+     * matches the tail of ordinary words -- "SALE 250" would otherwise be read as 250
+     * pounds.
+     *
+     * The trailing guard is `(?![A-Za-z])` rather than `\b`, because banks write the
+     * currency flush against the amount: SAIB sends "EGP140.00". There is no word boundary
+     * between `P` and `1` -- both are word characters -- so `\bEGP\b` silently fails to
+     * match, and the amount falls through to a fallback rule that guesses the currency.
+     * Forbidding only a following *letter* keeps "SALE" out while letting digits follow.
      */
     const val PATTERN: String =
-        """(?:\bEGP\b|\bE\.G\.P\b|\bL\.E\.?|\bLE\b|جنيها|جنيه|ج\.م\.?|\bUSD\b|\bUS\$|""" +
-            """\bEUR\b|\bGBP\b|\bSAR\b|\bAED\b|\bKWD\b|\$|€|£)"""
+        """(?:\bEGP(?![A-Za-z])|\bE\.G\.P(?![A-Za-z])|\bL\.E\.?|\bLE(?![A-Za-z])|""" +
+            """جنيها|جنيه|ج\.م\.?|\bUSD(?![A-Za-z])|\bUS\$|\bEUR(?![A-Za-z])|""" +
+            """\bGBP(?![A-Za-z])|\bSAR(?![A-Za-z])|\bAED(?![A-Za-z])|\bKWD(?![A-Za-z])|""" +
+            """\$|€|£)"""
 
     private val ALIASES: Map<String, String> = mapOf(
         "EGP" to "EGP",

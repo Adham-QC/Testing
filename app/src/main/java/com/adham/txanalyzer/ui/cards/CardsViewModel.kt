@@ -31,6 +31,20 @@ class CardsViewModel @Inject constructor(
 
     fun setTracked(card: CardEntity, tracked: Boolean) = update(card.copy(isTracked = tracked))
 
+    /**
+     * Points transactions that named no account at this source.
+     *
+     * Goes through [CardDao.makeDefault] rather than a plain update so the previous
+     * default is cleared in the same database transaction.
+     */
+    fun makeDefault(card: CardEntity) {
+        viewModelScope.launch { cardDao.makeDefault(card.last4) }
+    }
+
+    fun clearDefault() {
+        viewModelScope.launch { cardDao.clearDefaults() }
+    }
+
     private fun update(card: CardEntity) {
         viewModelScope.launch { cardDao.update(card) }
     }

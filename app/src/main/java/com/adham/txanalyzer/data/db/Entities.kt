@@ -37,9 +37,13 @@ data class RawMessageEntity(
 )
 
 /**
- * A card seen in at least one message, identified by its last four digits.
+ * A money source seen in at least one message: a card, or an account.
  *
- * Rows appear automatically as new card numbers show up, always as [CardType.UNKNOWN].
+ * Identified by the masked tail the bank prints. Usually four digits, but not always --
+ * SAIB masks accounts as "xx10240" -- so [last4] is whatever the message showed, not
+ * necessarily four characters.
+ *
+ * Rows appear automatically as new tails show up, always as [CardType.UNKNOWN].
  * Classifying them is the one bit of setup the app cannot do for you, because nothing in
  * an SMS says whether a card draws on your balance or on a credit line.
  */
@@ -48,8 +52,17 @@ data class CardEntity(
     @PrimaryKey val last4: String,
     val label: String? = null,
     val type: CardType = CardType.UNKNOWN,
-    /** Excludes a card from the totals without changing its [type]. */
+    /** Excludes a source from the totals without changing its [type]. */
     val isTracked: Boolean = true,
+    /**
+     * Marks this source as the owner of transactions whose message named no account.
+     *
+     * Instant-payment alerts frequently carry no identifier: SAIB's InstaPay messages give
+     * an amount, a counterparty and a reference, and nothing else. Without somewhere to
+     * attribute them they are excluded from every figure, which for a heavy InstaPay user
+     * means the totals are quietly wrong. At most one row should have this set.
+     */
+    val isDefault: Boolean = false,
     val firstSeenAtMillis: Long,
 )
 

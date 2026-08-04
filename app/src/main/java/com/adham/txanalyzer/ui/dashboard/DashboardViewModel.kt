@@ -48,40 +48,47 @@ class DashboardViewModel @Inject constructor(
     private val granularity = MutableStateFlow(Granularity.MONTHLY)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<DashboardUiState> = granularity
-        .flatMapLatest { selected ->
-            val today = LocalDate.now(zone)
-            val current = calculator.bucketFor(today, selected)
-            val trend = calculator.trailingBuckets(today, selected, trendLength(selected))
-            val windowStart = trend.first().start.toEpochMillis()
-            val windowEnd = trend.last().endExclusive.toEpochMillis()
+    val uiState: StateFlow<DashboardUiState> =
+        // The default source participates in every query below, so a change to it has to
+        // restart them the same way a change of granularity does.
+        combine(granularity, cardDao.observeDefaultLast4()) { selected, default -> selected to default }
+            .flatMapLatest { (selected, defaultLast4) ->
+                val today = LocalDate.now(zone)
+                val current = calculator.bucketFor(today, selected)
+                val trend = calculator.trailingBuckets(today, selected, trendLength(selected))
+                val windowStart = trend.first().start.toEpochMillis()
+                val windowEnd = trend.last().endExclusive.toEpochMillis()
 
-            combine(
-                transactionDao.observeTotals(current.start.toEpochMillis(), current.endExclusive.toEpochMillis()),
-                transactionDao.observeCountedBetween(windowStart, windowEnd),
-                transactionDao.observeUnassignedCount(),
-                cardDao.observeUnclassifiedCount(),
-            ) { totals, windowTransactions, unassigned, unclassified ->
-                DashboardUiState(
-                    granularity = selected,
-                    periodTitle = Format.bucketTitle(current, selected),
-                    currentPeriod = MoneyFlow(
-                        incomeMinor = totals.incomeMinor,
-                        expenseMinor = totals.expenseMinor,
-                        transactionCount = totals.transactionCount,
+                combine(
+                    transactionDao.observeTotals(
+                        current.start.toEpochMillis(),
+                        current.endExclusive.toEpochMillis(),
+                        defaultLast4,
                     ),
-                    series = Aggregator.byBucket(windowTransactions, trend, calculator),
-                    unassignedCount = unassigned,
-                    unclassifiedCardCount = unclassified,
-                    loading = false,
-                )
+                    transactionDao.observeCountedBetween(windowStart, windowEnd, defaultLast4),
+                    transactionDao.observeUnassignedCount(defaultLast4),
+                    cardDao.observeUnclassifiedCount(),
+                ) { totals, windowTransactions, unassigned, unclassified ->
+                    DashboardUiState(
+                        granularity = selected,
+                        periodTitle = Format.bucketTitle(current, selected),
+                        currentPeriod = MoneyFlow(
+                            incomeMinor = totals.incomeMinor,
+                            expenseMinor = totals.expenseMinor,
+                            transactionCount = totals.transactionCount,
+                        ),
+                        series = Aggregator.byBucket(windowTransactions, trend, calculator),
+                        unassignedCount = unassigned,
+                        unclassifiedCardCount = unclassified,
+                        loading = false,
+                    )
+                }
             }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = DashboardUiState(),
-        )
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = DashboardUiState(),
+            )
 
     fun selectGranularity(value: Granularity) {
         granularity.value = value

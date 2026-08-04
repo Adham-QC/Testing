@@ -25,21 +25,38 @@ import com.adham.txanalyzer.core.money.Currencies
 object ParseRules {
 
     /**
+     * Guard against the words "debit" and "credit" appearing in a card's *brand name*
+     * rather than as a direction.
+     *
+     * A naive `(?!\s*card)` is not enough. SAIB brands its card the "Debit **Titanium**
+     * Card", so the word `card` is three tokens away and the guard sails straight past it.
+     * The consequence is not cosmetic: on a "Credit Titanium Card was charged" message the
+     * word `Credit` matches as an incoming-money keyword, credit rules outrank debit rules,
+     * and every credit card purchase is booked as income.
+     *
+     * Allowing up to three intervening words covers "Debit Titanium Card", "Credit Gold
+     * Card" and the like without swallowing a genuine sentence.
+     */
+    private const val NOT_A_CARD_BRAND: String = """(?!(?:\s+\w+){0,3}\s+card)"""
+
+    /**
      * Outgoing-money vocabulary.
      *
-     * `debit` carries a negative lookahead because "your **debit card**" appears in almost
-     * every message a debit-card holder receives, including the ones about money arriving.
-     * Matching it there would flip the sign on every incoming transaction.
+     * Bare `transfer` is here because SAIB's outgoing InstaPay alert -- "your IPN transfer
+     * with value of EGP106.00 ... executed successfully" -- contains no other clue that
+     * money left. It is safe despite being ambiguous only because credit rules are tried
+     * first: the incoming variant says "you *received* IPN transfer", and `received` wins
+     * before any debit rule is reached.
      */
     private const val DEBIT_KEYWORDS: String =
-        """(?:purchase(?:d|s)?|debited|debit(?!\s*(?:card|acc))|withdraw(?:als?|n)?|""" +
-            """pos\b|atm\b|spent|charged|deducted|paid|payment|transferred\s+to|sent\s+to|""" +
+        """(?:purchase(?:d|s)?|debited|debit(?!\s*acc)$NOT_A_CARD_BRAND|withdraw(?:als?|n)?|""" +
+            """pos\b|atm\b|spent|charged|deducted|paid|payment|transfer(?:red|s)?|sent\s+to|""" +
             """خصم|شراء|سحب|دفع|مشتريات)"""
 
     /** Incoming-money vocabulary. `credit` is guarded for the same reason as `debit`. */
     private const val CREDIT_KEYWORDS: String =
-        """(?:credited|credit(?!\s*(?:card|limit|acc))|deposit(?:ed)?|salary|refund(?:ed)?|""" +
-            """reversal|received|incoming|transferred\s+from|added\s+to|""" +
+        """(?:credited|credit(?!\s*(?:limit|acc))$NOT_A_CARD_BRAND|deposit(?:ed)?|salary|""" +
+            """refund(?:ed)?|reversal|received|incoming|transferred\s+from|added\s+to|""" +
             """إيداع|إضافة|راتب|استرداد|وارد)"""
 
     /**

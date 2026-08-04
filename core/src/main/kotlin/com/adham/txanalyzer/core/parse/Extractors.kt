@@ -16,21 +16,31 @@ import com.adham.txanalyzer.core.money.Currencies
  */
 internal object CardExtractor {
 
+    /**
+     * How many digits a masked tail may have.
+     *
+     * Four is the card convention, but accounts are masked differently: SAIB writes
+     * "account ending xx10240", five digits behind two x's. Pinning this to exactly four
+     * drops the account identifier entirely, and a transaction with no identifier is
+     * excluded from every total -- so the salary would vanish from the numbers.
+     */
+    private const val TAIL = """(\d{4,6})"""
+
     private val PATTERNS: List<Regex> = listOf(
         // "ending with 1234", "ends in 1234", "ending 1234"
-        Regex("""\bend(?:ing|s)?\s*(?:with|in)?\s*[:#]?\s*(\d{4})\b""", RegexOption.IGNORE_CASE),
+        Regex("""\bend(?:ing|s)?\s*(?:with|in)?\s*[:#]?\s*$TAIL\b""", RegexOption.IGNORE_CASE),
         // "**1234", "****1234"
-        Regex("""\*{2,}\s*(\d{4})\b"""),
-        // "xxxx1234", "XXXX-1234"
-        Regex("""[xX]{3,}[\s-]*(\d{4})\b"""),
+        Regex("""\*{2,}\s*$TAIL\b"""),
+        // "xx10240", "xxxx1234", "XXXX-1234". Two x's is a real masking style, not a typo.
+        Regex("""[xX]{2,}[\s-]*$TAIL\b"""),
         // "card no. 1234", "card #1234", "card 1234"
-        Regex("""\bcard\s*(?:no\.?|number|#)?\s*[:]?\s*(\d{4})\b""", RegexOption.IGNORE_CASE),
+        Regex("""\bcard\s*(?:no\.?|number|#)?\s*[:]?\s*$TAIL\b""", RegexOption.IGNORE_CASE),
         // "account ...1234"
-        Regex("""\bacc(?:ount|t)?\.?\s*(?:no\.?|number)?\s*[:#]?\s*\.{2,}\s*(\d{4})\b""", RegexOption.IGNORE_CASE),
+        Regex("""\bacc(?:ount|t)?\.?\s*(?:no\.?|number)?\s*[:#]?\s*\.{2,}\s*$TAIL\b""", RegexOption.IGNORE_CASE),
         // Arabic: "المنتهية بـ 1234" / "المنتهيه ب1234"
-        Regex("""المنتهي[ةه]\s*بـ?\s*(\d{4})"""),
+        Regex("""المنتهي[ةه]\s*بـ?\s*$TAIL"""),
         // Arabic: "بطاقتك 1234"
-        Regex("""بطاقت[كك]\s*(?:رقم)?\s*(\d{4})"""),
+        Regex("""بطاقت[كك]\s*(?:رقم)?\s*$TAIL"""),
     )
 
     fun extract(body: String): String? =

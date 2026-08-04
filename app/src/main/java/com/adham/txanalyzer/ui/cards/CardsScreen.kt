@@ -31,8 +31,12 @@ import com.adham.txanalyzer.data.db.CardEntity
  * Where the "debit only" requirement is actually configured.
  *
  * Nothing in an SMS distinguishes a debit card from a credit card, so this is the one
- * piece of setup the app cannot infer. Until a card is classified, its transactions are
- * excluded from every total -- which is why the dashboard nags about unclassified cards.
+ * piece of setup the app cannot infer. Until a source is classified, its transactions are
+ * excluded from every total -- which is why the dashboard nags about unclassified ones.
+ *
+ * Sources are cards *and* accounts: a salary credit names the account it landed in, a
+ * purchase names the card it came off. Both are usually the same money, and both need
+ * marking as debit for the totals to add up.
  */
 @Composable
 fun CardsScreen(
@@ -44,12 +48,13 @@ fun CardsScreen(
     if (cards.isEmpty()) {
         Column(modifier = modifier.padding(16.dp)) {
             Text(
-                text = "No cards yet",
+                text = "Nothing found yet",
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "Cards appear here automatically as soon as a bank message mentions " +
-                    "one. Run an import from Settings to find the ones already in your inbox.",
+                text = "Cards and accounts appear here automatically as soon as a bank " +
+                    "message mentions one. Run an import from Settings to find the ones " +
+                    "already in your inbox.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -65,7 +70,9 @@ fun CardsScreen(
     ) {
         item {
             Text(
-                text = "Only cards marked Debit and left tracked are counted in your totals.",
+                text = "Only sources marked Debit and left tracked are counted in your " +
+                    "totals. Both your card and the account your salary lands in need " +
+                    "marking — they are separate entries here, but the same money.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -76,6 +83,9 @@ fun CardsScreen(
                 onLabelChange = { viewModel.setLabel(card, it) },
                 onTypeChange = { viewModel.setType(card, it) },
                 onTrackedChange = { viewModel.setTracked(card, it) },
+                onDefaultChange = { makeDefault ->
+                    if (makeDefault) viewModel.makeDefault(card) else viewModel.clearDefault()
+                },
             )
         }
     }
@@ -87,6 +97,7 @@ private fun CardRow(
     onLabelChange: (String) -> Unit,
     onTypeChange: (CardType) -> Unit,
     onTrackedChange: (Boolean) -> Unit,
+    onDefaultChange: (Boolean) -> Unit,
 ) {
     val needsAttention = card.type == CardType.UNKNOWN
 
@@ -151,6 +162,28 @@ private fun CardRow(
                     checked = card.isTracked,
                     onCheckedChange = onTrackedChange,
                     enabled = card.type == CardType.DEBIT,
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Use for unnamed transfers", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "InstaPay messages give an amount but no account number. " +
+                            "Pick one source here and they are counted against it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = card.isDefault,
+                    onCheckedChange = onDefaultChange,
                 )
             }
         }
