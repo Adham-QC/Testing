@@ -1,0 +1,164 @@
+package com.adham.txanalyzer.ui.cards
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adham.txanalyzer.core.model.CardType
+import com.adham.txanalyzer.data.db.CardEntity
+
+/**
+ * Where the "debit only" requirement is actually configured.
+ *
+ * Nothing in an SMS distinguishes a debit card from a credit card, so this is the one
+ * piece of setup the app cannot infer. Until a card is classified, its transactions are
+ * excluded from every total -- which is why the dashboard nags about unclassified cards.
+ */
+@Composable
+fun CardsScreen(
+    modifier: Modifier = Modifier,
+    viewModel: CardsViewModel = hiltViewModel(),
+) {
+    val cards by viewModel.cards.collectAsStateWithLifecycle()
+
+    if (cards.isEmpty()) {
+        Column(modifier = modifier.padding(16.dp)) {
+            Text(
+                text = "No cards yet",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = "Cards appear here automatically as soon as a bank message mentions " +
+                    "one. Run an import from Settings to find the ones already in your inbox.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Text(
+                text = "Only cards marked Debit and left tracked are counted in your totals.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(cards, key = { it.last4 }) { card ->
+            CardRow(
+                card = card,
+                onLabelChange = { viewModel.setLabel(card, it) },
+                onTypeChange = { viewModel.setType(card, it) },
+                onTrackedChange = { viewModel.setTracked(card, it) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardRow(
+    card: CardEntity,
+    onLabelChange: (String) -> Unit,
+    onTypeChange: (CardType) -> Unit,
+    onTrackedChange: (Boolean) -> Unit,
+) {
+    val needsAttention = card.type == CardType.UNKNOWN
+
+    Card(
+        colors = if (needsAttention) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = "•••• ${card.last4}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            OutlinedTextField(
+                value = card.label.orEmpty(),
+                onValueChange = onLabelChange,
+                label = { Text("Name (optional)") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 12.dp),
+            ) {
+                CardType.entries.forEach { type ->
+                    FilterChip(
+                        selected = card.type == type,
+                        onClick = { onTypeChange(type) },
+                        label = { Text(type.displayName()) },
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Count in totals", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = when {
+                            card.type != CardType.DEBIT ->
+                                "Not counted: only debit cards reach the totals."
+                            card.isTracked -> "Counted."
+                            else -> "Not counted: tracking is off for this card."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = card.isTracked,
+                    onCheckedChange = onTrackedChange,
+                    enabled = card.type == CardType.DEBIT,
+                )
+            }
+        }
+    }
+}
+
+private fun CardType.displayName(): String = when (this) {
+    CardType.DEBIT -> "Debit"
+    CardType.CREDIT -> "Credit"
+    CardType.UNKNOWN -> "Not set"
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rising bar chart: three bars of increasing height. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,62h10v18h-10z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M49,50h10v30h-10z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,38h10v42h-10z" />
+    <!-- Baseline. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,82h52v3h-52z" />
+</vector>

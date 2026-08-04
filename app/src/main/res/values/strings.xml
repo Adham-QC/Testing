@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Debit Analyzer</string>
+
+    <string name="import_channel_name">Message import</string>
+    <string name="import_channel_description">Progress while your SMS history is being read</string>
+    <string name="import_notification_title">Reading message history</string>
+    <string name="import_notification_text">Looking for bank transactions</string>
+</resources>
