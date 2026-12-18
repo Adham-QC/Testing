@@ -14,3 +14,10 @@ node_modules/
 
 # Local agent worktrees
 .claude/
+
+# Private signing keys never belong in the repository
+# (mindreps/android/debug.keystore is the one public, throwaway exception)
+*release*.keystore
+*.jks
+*.p12
+*.pfx

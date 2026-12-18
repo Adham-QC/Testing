@@ -6,7 +6,7 @@ APK built from the same files.
 
 | App | Open in a browser | Android APK |
 |---|---|---|
-| **MindReps** — daily brain practice | `mindreps/index.html` | `releases/mindreps-debug.apk` |
+| **MindReps** — daily brain practice | `mindreps/index.html` | `releases/mindreps-release.apk` |
 | **Catch the Potato!** — a silly reflex game | `index.html` | `releases/catch-the-potato-debug.apk` |
 
 ---
@@ -67,15 +67,24 @@ explicitly, and short daily sessions.
 
 ### Install on Android
 
-1. Copy `releases/mindreps-debug.apk` to the phone (or download it there).
+1. Copy `releases/mindreps-release.apk` to the phone (or download it there).
 2. Open it and allow installing from that source when Android asks.
 
 The app needs Android 6.0 or newer. It asks for no permissions beyond
 vibration, and it works offline.
 
-A newer APK installs over the old one and keeps your progress, because every
-build is signed with the same key (see the note below). Uninstalling the app
-deletes its progress, so export a backup code from Settings first.
+There are two builds of the same app, and they differ only in the signing key:
+
+| File | Signed with | Use it for |
+|---|---|---|
+| `releases/mindreps-release.apk` | a private release key that is not in this repository | everyday use |
+| `releases/mindreps-debug.apk` | the debug key committed in this repository | development builds anyone can reproduce |
+
+Android installs an update only over an app signed with the same key. A newer
+release APK installs over an older release APK and keeps your progress, and the
+same goes for debug over debug. To switch from one build to the other, uninstall
+the first. Uninstalling deletes the app's progress, so export a backup code
+first (More, Settings, Backup) and import it afterwards.
 
 ### Run in a browser
 
@@ -103,17 +112,33 @@ at random with real pointer events, failing if any handler throws.
 sudo apt-get install aapt android-sdk-build-tools apksigner zipalign \
      dalvik-exchange android-sdk-platform-23 default-jdk-headless zip
 cd mindreps && ./build_apk.sh    # writes releases/mindreps-debug.apk
+
+# release build, signed with your own private key
+MINDREPS_KEYSTORE=/path/to/mindreps-release.keystore \
+MINDREPS_KEYSTORE_PASS='...' \
+./build_apk.sh release           # writes releases/mindreps-release.apk
 ```
 
 There is no Gradle project. The script copies the web app into the APK's
 assets, compiles one small Java class that hosts it in a WebView, and signs the
 result.
 
-**About the signing key.** `mindreps/android/debug.keystore` is committed on
-purpose so that every build has the same signature and updates install over
-the previous version. This repository is public, so that key is public too. It
-is a throwaway debug key: do not reuse it, and do not treat an APK signed with
-it as proof of where the APK came from.
+**About the signing keys.** `mindreps/android/debug.keystore` is committed on
+purpose so that every debug build has the same signature and installs over the
+previous one. This repository is public, so that key is public too. It is a
+throwaway key: do not reuse it, and do not treat an APK signed with it as proof
+of where the APK came from.
+
+The release key is private and must stay out of the repository. Its certificate
+has the SHA-256 fingerprint
+`b133337789dc626006fd36d4316866b0e201cc14f1575f776cbb341004f90d30`, which
+`apksigner verify --print-certs releases/mindreps-release.apk` should show.
+Whoever holds that keystore and its password is the only one who can publish an
+update that installs over the release build, so keep a copy somewhere safe. If
+it is lost, a new key means uninstalling and reinstalling the app.
+
+The release APK is for installing directly. It is not a Play Store upload,
+which needs an app bundle, a newer target API level and a developer account.
 
 ### Adding another language
 
