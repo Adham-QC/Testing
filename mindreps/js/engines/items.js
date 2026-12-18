@@ -41,7 +41,6 @@
 
   // ── Mixed rounds: each question comes from a different unlocked skill ───
   // skill.gen returns [{id, lv}…]; only per-question skills qualify.
-  MR.isPerItem = function (s) { return s.engine === 'numeric' || s.engine === 'choice' || s.engine === 'items'; };
   MR.registerEngine('mix', {
     run: async function (ctx) {
       var got = 0, times = [];

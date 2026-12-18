@@ -84,6 +84,20 @@
         items.push({ k: 'skill', s: s.id, lv: MR.sk(s.id).lv });
       });
 
+      // every few days one round becomes a mixed review of its whole area
+      var mixes = MR.skillList.filter(function (s) {
+        return s.engine === 'mix' && MR.engines.mix !== undefined && MR.levels.unlocked(s);
+      });
+      if (mixes.length && (day + (setIndex || 0)) % 3 === 0) {
+        var mix = rng.pick(mixes);
+        for (var i = items.length - 1; i >= 0; i--) {
+          if (items[i].k === 'skill' && MR.skills[items[i].s].domain === mix.domain) {
+            items[i] = { k: 'skill', s: mix.id, lv: MR.sk(mix.id).lv };
+            break;
+          }
+        }
+      }
+
       MR.planner.addons.forEach(function (fn) { fn(items, day, rng, setIndex || 0); });
       return items;
     },

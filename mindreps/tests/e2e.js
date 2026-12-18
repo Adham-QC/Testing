@@ -120,6 +120,82 @@ function ok(cond, msg) { if (!cond) { failures++; console.log('  FAIL ' + msg); 
     await page.evaluate(function () { MR.app.go('#/'); });
     ok(await page.evaluate(function () { return MR.app.back() === false; }), 'back on home lets the app close');
 
+    // 6 ── by hand: real taps on the keypad, a wrong answer, quitting mid-round
+    await page.evaluate(function () { MR.app.go('#/skill/add-1d'); });
+    await page.waitForSelector('.btn.primary.big');
+    await page.click('.btn.primary.big');
+    await page.waitForSelector('.intro .btn.primary');
+    await page.click('.intro .btn.primary');
+    await page.waitForSelector('.numpad');
+    async function typeAnswer(wrong) {
+      const q = await page.textContent('.q');
+      const parts = q.split('+').map(function (x) { return parseInt(x, 10); });
+      const ans = String(parts[0] + parts[1] + (wrong ? 1 : 0));
+      for (const ch of ans) await page.dispatchEvent('.numpad .key[data-k="' + ch + '"]', 'pointerdown');
+      ok((await page.textContent('.ans-val')) === ans, 'typed digits show in the answer box');
+      await page.dispatchEvent('.numpad .key[data-k="ok"]', 'pointerdown');
+      return q;
+    }
+    const q1 = await typeAnswer(false);
+    await page.waitForFunction(function (prev) { var q = document.querySelector('.q'); return q && q.textContent !== prev && !document.querySelector('.fix'); }, q1, { timeout: 5000 });
+    await typeAnswer(true);
+    await page.waitForSelector('.fix .btn.primary');
+    ok((await page.textContent('.fix-answer')).length > 0, 'a wrong answer shows the right one');
+    await snap('05-wrong-answer');
+    await page.click('.fix .btn.primary');
+    await page.waitForSelector('.numpad');
+    await page.click('.round-hd .icon-btn');
+    await page.waitForSelector('.modal');
+    ok(await page.evaluate(function () { return MR.app.back() === true && !document.querySelector('.modal'); }), 'back closes the quit dialog and stays in the round');
+    await page.click('.round-hd .icon-btn');
+    await page.waitForSelector('.modal');
+    await page.click('.modal-actions .btn:last-child');
+    await page.waitForFunction(function () { return !MR.session.active; });
+    ok(await page.evaluate(function () { return location.hash === '#/skill/add-1d' && !!document.querySelector('.tabbar:not(.hidden)'); }), 'quitting returns to the skill screen');
+
+    // 7 ── My Deck: add a card through the form, review it, self-grade
+    await page.evaluate(function () { MR.app.go('#/deck/mydeck'); });
+    await page.waitForSelector('input, textarea');
+    const fields = await page.$$('.screen input, .screen textarea');
+    ok(fields.length >= 2, 'My Deck has question and answer fields');
+    await fields[0].fill('شكرا');
+    await fields[1].fill('thank you');
+    await page.click('.screen .btn.primary');
+    ok(await page.evaluate(function () { return MR.state.mydeck.length === 1 && MR.state.mydeck[0].a === 'thank you'; }), 'card saved to My Deck');
+    await snap('06-mydeck');
+    const deckRun = page.evaluate(function () { return MR.session.start([{ k: 'facts', deck: 'mydeck' }], { mode: 'practice' }); });
+    await page.waitForSelector('.ask .btn.primary');
+    await page.click('.ask .btn.primary');
+    await page.waitForSelector('.self-grade .btn');
+    ok((await page.textContent('.self-answer')) === 'thank you', 'reveals the answer');
+    await page.click('.self-grade .btn:nth-child(3)');
+    await page.waitForSelector('.result .btn.primary');
+    await page.click('.result .btn.primary');
+    await deckRun;
+    ok(await page.evaluate(function () { var c = MR.state.cards.mydeck.c; var k = Object.keys(c); return k.length === 1 && c[k[0]][0] > MR.clock.day(); }), 'the card is scheduled for a later day');
+
+    // 8 ── backup code: export, wipe, import
+    const code = await page.evaluate(function () { return MR.store.exportCode(); });
+    const before = await page.evaluate(function () { return JSON.stringify(MR.state); });
+    await page.evaluate(function () { MR.store.reset(); });
+    ok(await page.evaluate(function () { return MR.state.xp === 0 && MR.state.mydeck.length === 0; }), 'reset wipes progress');
+    ok(await page.evaluate(function (c) { return MR.store.importCode(c); }, code), 'backup code is accepted');
+    await page.reload();
+    await page.waitForSelector('.tabbar');
+    ok((await page.evaluate(function () { return JSON.stringify(MR.state); })) === before, 'restored state is identical after a reload');
+
+    // 9 ── small phone: nothing on the round screen may need scrolling
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.evaluate(function () { MR.session.start([{ k: 'skill', s: 'frac-addsub', lv: 4 }], { mode: 'practice' }); });
+    await page.waitForSelector('.intro .btn.primary');
+    await page.click('.intro .btn.primary');
+    await page.waitForSelector('.numpad');
+    ok(await page.evaluate(function () { var d = document.documentElement; return d.scrollHeight <= window.innerHeight + 1 && d.scrollWidth <= window.innerWidth + 1; }), 'a keypad round fits a 360x640 screen');
+    await snap('07-small-phone');
+    await page.evaluate(function () { MR.session.quit(); });
+    await page.waitForFunction(function () { return !MR.session.active; });
+    await page.setViewportSize({ width: 390, height: 844 });
+
     // light theme pass
     if (shots) {
       const light = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: 'light' });

@@ -282,6 +282,8 @@
     var target = typeof skill.time === 'function' ? skill.time(level) : (skill.time || 6);
     return { n: n, target: target };
   };
+  // exercises that ask one question at a time (these can share a mixed round)
+  MR.isPerItem = function (s) { return s.engine === 'numeric' || s.engine === 'choice' || s.engine === 'items'; };
   MR.skillsIn = function (domain) {
     return MR.skillList.filter(function (s) { return s.domain === domain; });
   };

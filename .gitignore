@@ -11,3 +11,6 @@ android/dalvik-exchange*.deb
 # MindReps build output (the signed APK is copied to releases/)
 mindreps/build_output/
 node_modules/
+
+# Local agent worktrees
+.claude/

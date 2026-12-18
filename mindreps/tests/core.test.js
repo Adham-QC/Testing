@@ -359,7 +359,7 @@ test('planner: same plan all day, a different one tomorrow, only playable skills
   assert.strictEqual(new Set(ids).size, ids.length, 'no skill twice in one plan');
   ids.forEach(function (id) {
     const s = MR.skills[id];
-    assert.ok(s && !s.special && MR.levels.unlocked(s), id + ' is unlocked and not special');
+    assert.ok(s && (!s.special || s.engine === 'mix') && !s.hidden && MR.levels.unlocked(s), id + ' is unlocked and playable');
   });
   assert.strictEqual(p.items[0].k, 'facts', 'starts with fact review when cards are waiting');
   let differs = false;
@@ -411,4 +411,23 @@ test('planner: weak and neglected skills are favoured over fresh strong ones', f
     if (s.id === weak.id) hits++;
   }
   assert.ok(hits / trials > 2.5 / math.length, 'weak skill picked ' + hits + ' of ' + trials + ' with ' + math.length + ' candidates');
+});
+
+test('planner: a mixed review round turns up every third day once it is unlocked', function () {
+  const MR = fresh({});
+  const day = MR.clock.day();
+  const boss = MR.skills['boss-math'];
+  assert.strictEqual(MR.planner.build(day, 0).filter(function (it) { return it.k === 'skill' && MR.skills[it.s].engine === 'mix'; }).length, 0, 'not before it is unlocked');
+  MR.sk(boss.unlock.skill).lv = boss.unlock.level;
+  assert.ok(MR.levels.unlocked(boss));
+  let withMix = 0;
+  for (let d = 0; d < 9; d++) {
+    const items = MR.planner.build(day + d, 0);
+    const mixes = items.filter(function (it) { return it.k === 'skill' && MR.skills[it.s].engine === 'mix'; });
+    assert.ok(mixes.length <= 1, 'never more than one mixed round in a set');
+    if (mixes.length) { withMix++; assert.strictEqual((day + d) % 3, 0); }
+    const ids = items.filter(function (it) { return it.k === 'skill'; }).map(function (it) { return it.s; });
+    assert.strictEqual(new Set(ids).size, ids.length);
+  }
+  assert.strictEqual(withMix, 3);
 });

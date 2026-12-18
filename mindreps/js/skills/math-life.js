@@ -431,7 +431,7 @@
     pace: function (L) { return Math.max(0.6, 1.1 - 0.02 * L); },
     gen: function (L, r) {
       var pool = MR.skillList.filter(function (s) {
-        return s.domain === 'math' && (s.engine === 'numeric' || s.engine === 'choice') && MR.levels.unlocked(s);
+        return s.domain === 'math' && MR.isPerItem(s) && !s.special && !s.hidden && MR.levels.unlocked(s);
       });
       var n = 10 + Math.min(10, Math.floor(L / 3)), out = [];
       var frac = Math.min(1, 0.5 + 0.05 * L);
