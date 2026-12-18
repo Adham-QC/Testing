@@ -93,26 +93,4 @@
       return { correct: correct, total: n, times: times };
     }
   });
-
-  // ── Mixed rounds: each question comes from a different unlocked skill ───
-  // skill.pool(state) -> [skill ids]; only per-question engines qualify.
-  MR.registerEngine('mix', {
-    run: async function (ctx) {
-      var n = ctx.round.n, correct = 0, times = [];
-      var plan = ctx.skill.gen(ctx.level, ctx.rng);        // [{id, lv}…]
-      for (var i = 0; i < plan.length; i++) {
-        ctx.progress(i, plan.length);
-        var sub = MR.skills[plan[i].id];
-        var p = sub.gen(plan[i].lv, ctx.rng);
-        var fake = Object.create(ctx); fake.skill = sub;
-        var r = sub.engine === 'choice' ? await MR.ask.choice(fake, p) : await MR.ask.numeric(fake, p);
-        if (r.ok) correct++;
-        // judge pace against each question's own target
-        times.push(r.ms / (MR.roundOf(sub, plan[i].lv).target * 1000));
-      }
-      ctx.progress(n, n);
-      var med = MR.m.median(times);
-      return { correct: correct, total: plan.length, fast: med <= ctx.skill.pace(ctx.level), ms: 0 };
-    }
-  });
 })(window);

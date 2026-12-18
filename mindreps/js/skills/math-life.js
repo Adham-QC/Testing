@@ -423,7 +423,7 @@
 
   // ── Mixed review: every question from a different skill ────────────────
   def('boss-math', {
-    group: 'mixed', name: 'Mixed review', desc: 'A shuffle of everything you have unlocked. Mixing is what makes it stick.', icon: '\u2605', engine: 'mix',
+    group: 'mixed', name: 'Mixed review', desc: 'A shuffle of everything you have unlocked. Mixing is what makes it stick.', icon: 'mix', engine: 'mix',
     unlock: un('add-2d', 3), special: true,
     how: 'Each question comes from a different skill, at your own level in it.',
     n: function (L) { return 10 + Math.min(10, Math.floor(L / 3)); },

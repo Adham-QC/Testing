@@ -332,6 +332,30 @@ button.row:active { background: var(--surface-2); }
 .summary-flame { display: flex; align-items: center; gap: 6px; font-size: 48px; font-weight: 850; color: var(--facts); font-variant-numeric: tabular-nums; }
 .summary-flame .ic { width: 48px; height: 48px; fill: var(--facts); animation: pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
 
+/* ── Shared exercise pieces (see js/engines/items.js) ─────────────────── */
+.frame { flex: 1; display: flex; flex-direction: column; min-height: 0; gap: 10px; }
+.frame-top { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; min-height: 64px; justify-content: center; padding-top: 6px; }
+.frame-top .q-note:empty, .frame-top .q:empty { display: none; }
+.frame-foot { display: flex; flex-direction: column; gap: 10px; }
+.frame-foot:empty { display: none; }
+.stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; position: relative; }
+.cue { font-size: clamp(22px, 6.5vw, 30px); font-weight: 750; text-align: center; color: var(--muted); animation: fade .2s; }
+.big-show { font-size: clamp(56px, 22vw, 110px); font-weight: 800; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+.tiles { --cols: 3; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 8px; width: 100%; max-width: min(100%, 420px, 52vh); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.tile { aspect-ratio: 1; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--text); font-size: clamp(16px, 5vw, 26px); font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0; transition: background .12s, transform .08s; font-variant-numeric: tabular-nums; }
+.tiles.tight { gap: 5px; } .tiles.tight .tile { border-radius: 9px; }
+.tile:active:not(:disabled) { transform: scale(.94); }
+.tile.on { background: var(--accent); color: var(--accent-ink); }
+.tile.picked { background: var(--surface); box-shadow: inset 0 0 0 3px var(--accent-text); }
+.tile.right { background: var(--good-bg); color: var(--good); box-shadow: inset 0 0 0 3px var(--good); }
+.tile.wrong { background: var(--bad-bg); color: var(--bad); box-shadow: inset 0 0 0 3px var(--bad); }
+.tile.dim { opacity: .35; }
+.tile:disabled { cursor: default; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pill { border: 0; border-radius: 999px; background: var(--surface); padding: 10px 16px; font-weight: 650; font-size: 17px; box-shadow: var(--shadow); }
+.pill.on { background: var(--accent); color: var(--accent-ink); }
+.pill.right { background: var(--good-bg); color: var(--good); } .pill.wrong { background: var(--bad-bg); color: var(--bad); }
+
 /* ── Lessons, modal, toast ────────────────────────────────────────────── */
 .lesson { display: flex; flex-direction: column; gap: 10px; text-align: start; }
 .lesson h3 { font-size: 15px; margin-top: 4px; }
