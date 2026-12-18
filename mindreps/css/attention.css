@@ -1,1 +1,143 @@
-/* MindReps — attention and spatial styles (placeholder; filled in by the attention work). */
+/* MindReps — attention & speed exercises (js/engines/attention.js). */
+
+.att-veil { visibility: hidden; }
+.att-hide { visibility: hidden; }
+.att-fix { font-size: 34px; font-weight: 300; line-height: 1; color: var(--muted); }
+.att-fix.abs, .att-centre.abs, .att-target, .att-clutter, .att-spot { position: absolute; transform: translate(-50%, -50%); }
+.q.att-boxed { border: 3px solid var(--text); border-radius: 12px; padding: 3px 14px; }
+
+/* answer keys under a stimulus */
+.att-keys, .att-pad3, .att-widefoot { display: grid; gap: 8px; }
+.att-keys.n2, .att-keys.n4, .att-widefoot { grid-template-columns: 1fr 1fr; }
+.att-keys.n3, .att-pad3 { grid-template-columns: repeat(3, 1fr); }
+.att-key { min-height: 60px; border-radius: 16px; border: 2px solid transparent; background: var(--surface); box-shadow: var(--shadow); font-size: 19px; font-weight: 650; padding: 6px 10px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.att-key:active:not(:disabled) { transform: scale(.97); }
+.att-key:disabled { opacity: 1; }
+.att-key.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.att-key.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.att-key.shown { border-color: var(--good); }
+.att-key.picked { border-color: var(--accent-text); }
+.att-colkey, .att-dirkey { display: inline-flex; align-items: center; gap: 8px; }
+.att-dirkey .att-arrow { height: 22px; width: 14px; }
+
+/* colour words: one dark plate in both themes, so the four inks always read the same */
+.att-plate { width: 100%; max-width: 340px; height: 150px; border-radius: 20px; background: #12151c; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.att-plate.att-boxed { box-shadow: inset 0 0 0 9px #12151c, inset 0 0 0 12px #f2f3f6; }
+.att-word { font-size: clamp(38px, 12.5vw, 54px); font-weight: 800; letter-spacing: .03em; line-height: 1; }
+.att-c-red { color: #ff5148; } .att-c-blue { color: #3f9bff; } .att-c-green { color: #35d07f; } .att-c-yellow { color: #ffd426; }
+.att-sw { width: 16px; height: 16px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1px rgba(0, 0, 0, .28); flex: none; }
+
+/* arrows */
+.att-arrow { color: var(--text); flex: none; overflow: visible; }
+.att-flank { display: flex; align-items: center; justify-content: center; padding: 10px 12px; border: 3px solid transparent; border-radius: 16px; }
+.att-flank.att-boxed { border-color: var(--text); }
+
+/* two numbers */
+.att-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; height: 230px; max-height: 100%; }
+.att-num { border: 2px solid transparent; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; font-weight: 750; line-height: 1; padding: 0; min-height: 120px; font-variant-numeric: tabular-nums; overflow: hidden; }
+.att-num.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.att-num.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.att-num.shown { border-color: var(--good); }
+.att-num:disabled { opacity: 1; }
+
+/* rule card */
+.att-brief { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; max-width: 30ch; }
+.att-brief-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--attention); }
+.att-brief p { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.35; }
+.att-rule-row { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 20px; font-weight: 650; }
+.att-icons { display: inline-flex; gap: 10px; align-items: center; }
+.att-shape { width: 100%; height: 100%; display: block; }
+.att-icons .att-shape { width: 52px; height: 52px; }
+.att-remind { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 650; color: var(--muted); }
+.att-remind .att-icons { gap: 4px; color: var(--text); }
+.att-remind .att-shape { width: 26px; height: 26px; }
+
+/* one thing at a time in the middle */
+.att-holder { width: 150px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--text); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.att-holder.good { color: var(--good); }
+.att-holder.bad { color: var(--bad); }
+.att-holder.att-two { width: 100%; height: 130px; }
+.att-holder.att-two .att-shape { width: 116px; height: 116px; }
+.att-msg { min-height: 24px; font-size: 16px; font-weight: 650; color: var(--muted); text-align: center; }
+.att-msg.good { color: var(--good); } .att-msg.bad { color: var(--bad); }
+.att-tap { min-height: 68px; touch-action: manipulation; }
+.att-digit.att-off { visibility: hidden; }
+
+/* counting */
+.att-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; font-weight: 650; color: var(--muted); }
+.att-leg { display: inline-flex; align-items: center; gap: 8px; }
+.att-legend .att-shape { width: 26px; height: 26px; color: var(--text); }
+.att-legend .att-faint { color: var(--muted); opacity: .7; }
+.att-legend.big { flex-direction: column; font-size: 22px; color: var(--text); gap: 22px; }
+.att-legend.big .att-leg { gap: 12px; }
+.att-legend.big .att-shape { width: 54px; height: 54px; }
+.q.att-countq { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 30px; }
+.q.att-countq .att-shape { width: 52px; height: 52px; }
+
+/* number grids */
+.att-grid .tile { font-weight: 750; font-size: clamp(16px, calc(27vw / var(--cols)), 36px); }
+
+/* find the odd one */
+.tiles.att-search { background: var(--surface); border-radius: 18px; padding: 6px; gap: 0; box-shadow: var(--shadow); }
+.att-search .tile { background: none; border-radius: 10px; }
+.att-search .tile.right { background: var(--good-bg); }
+.att-search .tile.wrong { background: var(--bad-bg); }
+.att-sg { width: 74%; height: 74%; display: block; pointer-events: none; overflow: visible; }
+
+/* symbol code */
+.att-codekey { display: flex; justify-content: center; gap: 4px; width: 100%; border-radius: 14px; padding: 2px; }
+.att-codekey.att-fresh { box-shadow: 0 0 0 3px var(--accent-text); }
+.att-codecell { flex: 1; max-width: 58px; min-width: 0; background: var(--surface); border-radius: 10px; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: var(--shadow); }
+.att-codecell b { font-size: 17px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.att-glyph { width: 28px; height: 28px; display: block; color: var(--text); max-width: 100%; }
+.att-glyph.big { width: 118px; height: 118px; }
+.att-holder.att-codeshow { width: 100%; height: 130px; }
+.att-pad3 .att-key { min-height: 52px; font-size: 22px; font-weight: 750; }
+
+/* wide view and tracking share a square arena */
+.att-arena { position: relative; background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; flex: none; }
+.att-centre { width: 44px; height: 44px; display: block; color: var(--text); }
+.att-centre.abs { width: 15%; height: 15%; }
+.att-centre.good { color: var(--good); } .att-centre.bad { color: var(--bad); }
+.att-target { width: 7.5%; height: 7.5%; border-radius: 50%; background: var(--text); }
+.att-clutter { width: 7%; height: 7%; border: 2px solid var(--text); border-radius: 2px; }
+.att-mask { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--text); }
+.att-mask line { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.att-widefoot { min-height: 64px; }
+.att-widefoot .att-key { min-height: 64px; }
+.att-spot { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface-2); padding: 0; }
+.att-spot.right { background: var(--good); border-color: var(--good); }
+.att-spot.wrong { background: var(--bad); border-color: var(--bad); }
+.att-spot:disabled { opacity: 1; }
+
+/* reaction pads */
+.att-pads { display: grid; gap: 10px; width: 100%; justify-content: center; }
+.att-pads.n1 { grid-template-columns: minmax(0, 190px); }
+.att-pads.n2 { grid-template-columns: repeat(2, minmax(0, 150px)); }
+.att-pads.n3 { grid-template-columns: repeat(3, minmax(0, 120px)); }
+.att-pads.n4 { grid-template-columns: repeat(4, minmax(0, 96px)); }
+.att-pad { aspect-ratio: 1; border-radius: 22px; border: 3px solid transparent; background: var(--surface-2); padding: 18%; display: flex; align-items: center; justify-content: center; color: var(--accent-ink); }
+.att-pads.n1 .att-pad { border-radius: 50%; padding: 24%; }
+.att-pad.lit { background: var(--accent); }
+.att-pad.right { border-color: var(--good); }
+.att-pad.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.att-pad.shown { border-color: var(--good); }
+.att-pad:disabled { opacity: 1; }
+.att-rt { min-height: 30px; text-align: center; font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.att-rt.good { color: var(--good); } .att-rt.bad { color: var(--bad); }
+
+/* tracking */
+.att-dot { position: absolute; left: 0; top: 0; border-radius: 50%; border: 0; padding: 0; background: var(--muted); will-change: transform; }
+.att-dot:disabled { opacity: 1; }
+.att-dot.lit { background: var(--accent); box-shadow: inset 0 0 0 3px var(--accent-ink); }
+.att-dot.picked { background: var(--text); box-shadow: 0 0 0 4px var(--accent-text); }
+.att-dot.right { background: var(--good); box-shadow: inset 0 0 0 3px var(--accent-ink); }
+.att-dot.wrong { background: var(--bad); box-shadow: none; }
+
+@media (max-height: 600px) {
+  .att-plate { height: 110px; }
+  .att-key { min-height: 52px; }
+  .att-pad3 .att-key { min-height: 46px; }
+  .att-holder.att-codeshow { height: 96px; }
+  .att-glyph.big { width: 88px; height: 88px; }
+}

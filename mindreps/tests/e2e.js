@@ -160,7 +160,7 @@ function ok(cond, msg) { if (!cond) { failures++; console.log('  FAIL ' + msg); 
     ok(fields.length >= 2, 'My Deck has question and answer fields');
     await fields[0].fill('شكرا');
     await fields[1].fill('thank you');
-    await page.click('.screen .btn.primary');
+    await page.click('.screen form button[type=submit]');
     ok(await page.evaluate(function () { return MR.state.mydeck.length === 1 && MR.state.mydeck[0].a === 'thank you'; }), 'card saved to My Deck');
     await snap('06-mydeck');
     const deckRun = page.evaluate(function () { return MR.session.start([{ k: 'facts', deck: 'mydeck' }], { mode: 'practice' }); });

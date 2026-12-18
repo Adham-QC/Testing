@@ -1,1 +1,110 @@
-/* MindReps — spatial styles (placeholder). */
+/* MindReps — spatial exercises. Every class here starts with spa-.
+   Drawings are inline SVG; colours come from the app tokens so both themes work. */
+
+:root { --spa-top: #ffe3ee; --spa-left: #f4a9c6; --spa-right: #d9749f; --spa-edge: #47102a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --spa-top: #ffc4da; --spa-left: #cf6f97; --spa-right: #93426a; --spa-edge: #170810; }
+}
+:root[data-theme="dark"] { --spa-top: #ffc4da; --spa-left: #cf6f97; --spa-right: #93426a; --spa-edge: #170810; }
+
+.spa-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ── Flat shapes and block figures ─────────────────────────────────────── */
+.spa-cell { fill: var(--spatial); }
+.spa-top, .spa-left, .spa-right { stroke: var(--spa-edge); stroke-width: 1.3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.spa-top { fill: var(--spa-top); }
+.spa-left { fill: var(--spa-left); }
+.spa-right { fill: var(--spa-right); }
+.spa-floor { fill: none; stroke: var(--line); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.spa-num-bg { fill: var(--surface); stroke: var(--spa-edge); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.spa-num { fill: var(--text); font-size: 5.4px; font-weight: 800; letter-spacing: 0; }
+
+.spa-pair { display: flex; gap: 12px; width: 100%; max-width: 440px; }
+.spa-fig { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--surface); border-radius: 18px; padding: 8px; box-shadow: var(--shadow); }
+.spa-pair3 .spa-svg { max-height: 220px; max-height: min(38vh, 300px); }
+.spa-pair.spa-col { flex-direction: column; }
+.spa-col .spa-fig { flex: none; }
+.spa-col .spa-fig .spa-svg { height: 150px; height: clamp(96px, calc(50vh - 168px), 230px); max-height: none; }
+.spa-fig.spa-back { box-shadow: inset 0 0 0 2px var(--spatial); }
+.opts.spa-two .opt { font-size: 18px; padding: 10px 8px; }
+
+.spa-target { width: 150px; width: clamp(112px, 22vh, 190px); background: var(--surface); border-radius: 18px; padding: 8px; box-shadow: var(--shadow); }
+.opt.spa-opt { display: flex; align-items: center; justify-content: center; padding: 8px; }
+.opt.spa-opt .spa-shape { width: 104px; width: clamp(72px, 17vh, 140px); }
+
+/* a drawing in the question slot of the number pad screen: sized by the room left */
+.spa-qfig { display: flex; justify-content: center; }
+.spa-qfig .spa-svg { width: auto; max-width: 100%; height: 300px; height: clamp(120px, calc(100vh - 540px), 320px); }
+@media (max-height: 700px) { .spa-qfig .spa-svg { height: 140px; height: clamp(104px, calc(100vh - 500px), 220px); } }
+/* after a miss the number pad is gone, so the worked picture can grow */
+.spa-qfig.spa-reveal .spa-svg { height: 300px; height: clamp(140px, calc(100vh - 440px), 320px); }
+
+/* ── Boards: mirror patterns and path memory ───────────────────────────── */
+.spa-board { position: relative; width: 100%; max-width: 420px; max-width: min(100%, 420px, 52vh); }
+.spa-board .tiles { max-width: none; }
+.spa-board .tiles.spa-g7 { gap: 3px; }
+.spa-board .tiles.spa-g7 .tile { border-radius: 7px; }
+@supports not (aspect-ratio: 1) { .spa-board .tile::before { content: ""; padding-top: 100%; } }
+.spa-board .tile.spa-given { background: var(--text); }
+.spa-board .tile.picked { background: var(--spatial); box-shadow: none; }
+.spa-board .tile.spa-missed { color: var(--good); box-shadow: inset 0 0 0 3px var(--good); }
+.spa-axis { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.spa-axis-line { fill: none; stroke: var(--spatial); stroke-width: 3px; stroke-dasharray: 7 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spa-axis-dot { fill: var(--spatial); }
+
+.spa-draw .tiles { touch-action: none; }
+.spa-draw .tile.spa-head { box-shadow: inset 0 0 0 4px var(--text); }
+.spa-draw .tile.spa-start::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: currentColor; }
+.spa-draw .tile.on.wrong { background: var(--bad-bg); color: var(--bad); }
+
+/* ── Folded paper ──────────────────────────────────────────────────────── */
+/* the row of fold pictures needs a width of its own: its parent shrinks to fit */
+.spa-folds { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; width: 328px; width: calc(100vw - 32px); max-width: 420px; }
+.spa-step { width: 30%; max-width: 112px; }
+.spa-folds[data-n="2"] .spa-step { width: 40%; max-width: 150px; }
+.spa-folds[data-n="3"] .spa-step { max-width: 124px; }
+.spa-folds[data-n="4"] .spa-step { width: 23%; }
+.spa-cap { font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.35; color: var(--muted); }
+.spa-ghost { fill: none; stroke: var(--muted); stroke-width: 1px; stroke-dasharray: 3 3; opacity: .7; vector-effect: non-scaling-stroke; }
+.spa-paper { fill: var(--surface); stroke: var(--text); stroke-width: 1.6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.spa-flap { fill: var(--spatial-bg); stroke: none; }
+.spa-grid { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.spa-crease { stroke: var(--spatial); stroke-width: 2px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.spa-arrow { fill: none; stroke: var(--spatial); stroke-width: 2.2px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spa-arrowhead { fill: var(--spatial); }
+.spa-punch { fill: var(--text); }
+.opt .spa-paper { fill: var(--surface-2); }
+.opt.spa-opt .spa-sheet { width: 84px; width: clamp(64px, 13vh, 112px); }
+
+/* ── Maps and routes ───────────────────────────────────────────────────── */
+.spa-scene { width: 240px; width: clamp(160px, 36vh, 300px); }
+.spa-map { fill: var(--surface); stroke: var(--line); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.spa-mark { fill: var(--text); }
+.spa-you { fill: var(--spatial); stroke: var(--spatial); stroke-width: 1.4; stroke-linejoin: round; }
+.spa-route { fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.spa-route-head { fill: var(--text); stroke: var(--text); stroke-width: 1; stroke-linejoin: round; }
+.spa-route-start { fill: var(--bg); stroke: var(--spatial); stroke-width: 2.4; }
+.spa-turn-bg { fill: var(--spatial); }
+.spa-turn { fill: var(--bg); font-size: 4.4px; font-weight: 800; letter-spacing: 0; }
+.spa-after { display: flex; flex-direction: column; }
+.opts.spa-seq .opt { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Roboto Mono", monospace; font-size: 17px; padding: 10px 6px; white-space: nowrap; }
+
+/* answers laid out like a compass rose, in every reading direction */
+.opts.spa-rose4, .opts.spa-rose8 { direction: ltr; }
+.opts.spa-rose4 { grid-template-columns: repeat(3, 1fr); }
+.opts.spa-rose4 .opt:nth-child(1) { grid-column: 2; grid-row: 1; }
+.opts.spa-rose4 .opt:nth-child(2) { grid-column: 1; grid-row: 2; }
+.opts.spa-rose4 .opt:nth-child(3) { grid-column: 3; grid-row: 2; }
+.opts.spa-rose4 .opt:nth-child(4) { grid-column: 2; grid-row: 3; }
+.opts.spa-rose4 .opt, .opts.spa-rose8 .opt { min-height: 58px; padding: 8px 6px; }
+.opts.spa-rose8 .opt:nth-child(5) { grid-column: 3; }
+
+/* ── Clock ─────────────────────────────────────────────────────────────── */
+.spa-clock-face { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
+.spa-tick { stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; }
+.spa-tick-min { stroke: var(--muted); stroke-width: .8; }
+.spa-clock-num { fill: var(--text); font-size: 9.5px; font-weight: 700; letter-spacing: 0; }
+.spa-clock-12 { fill: var(--spatial); }
+.spa-hand-h { stroke: var(--text); stroke-width: 4.4; stroke-linecap: round; }
+.spa-hand-m { stroke: var(--spatial); stroke-width: 2.4; stroke-linecap: round; }
+.spa-clock-hub { fill: var(--text); }

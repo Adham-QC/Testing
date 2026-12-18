@@ -1,1 +1,97 @@
-/* MindReps — word styles (placeholder). */
+/* MindReps — words: letter tiles, the on-screen keyboard, fluency rounds.
+ * Every class here starts with vrb-. Colours come from the tokens in app.css. */
+
+/* ── On-screen keyboard ─────────────────────────────────────────────────── */
+.vrb-kb { display: flex; flex-direction: column; gap: 6px; margin: 0 -10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.vrb-kb-row { display: flex; gap: 4px; justify-content: center; }
+.vrb-kb-row.r2 { padding: 0 5%; }
+.vrb-key { flex: 1 1 0; min-width: 0; height: 46px; border: 0; border-radius: 8px; padding: 0; background: var(--surface); color: var(--text); font-size: 19px; font-weight: 650; text-transform: uppercase; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+.vrb-key.wide { flex: 1.5 1 0; background: var(--surface-2); font-size: 14px; font-weight: 750; }
+.vrb-key.go { background: var(--accent); color: var(--accent-ink); }
+.vrb-key-gap { flex: 1.5 1 0; }
+.vrb-key:active { transform: scale(.94); filter: brightness(.92); }
+.vrb-key .ic { width: 22px; height: 22px; }
+.vrb-kb.off { opacity: .45; pointer-events: none; }
+.vrb-kb.vowels { margin: 0; }
+.vrb-kb.vowels .vrb-kb-row { gap: 8px; padding: 0; }
+.vrb-kb.vowels .vrb-key { height: 58px; font-size: 24px; border-radius: 14px; }
+.vrb-kb.vowels .vrb-key.wide { flex: 1 1 0; }
+
+/* ── Shared bits ─────────────────────────────────────────────────────────── */
+.vrb-hide { visibility: hidden; }
+.vrb-msg { min-height: 22px; font-size: 15px; font-weight: 600; color: var(--muted); text-align: center; }
+.vrb-msg.bad { color: var(--bad); }
+.vrb-pop { animation: fade .18s; }
+.vrb-shake { animation: shake .35s; }
+.vrb-actions { display: flex; gap: 8px; justify-content: center; }
+.vrb-actions .btn { flex: 1; min-height: 44px; padding: 0 10px; font-size: 15px; max-width: 180px; }
+.vrb-w { overflow-wrap: anywhere; }
+.vrb-w.chain, .vrb-w.more { font-size: 20px; font-weight: 650; line-height: 1.4; color: var(--text); }
+.fix-answer .vrb-w { text-transform: none; }
+.vrb-q { letter-spacing: .02em; }
+.vrb-opt { overflow-wrap: anywhere; }
+.opts.grid .vrb-opt { padding: 8px 6px; font-size: 19px; }
+
+/* ── Letter tiles: anagram slots and tray ───────────────────────────────── */
+.vrb-slots { display: flex; gap: 5px; justify-content: center; width: 100%; }
+.vrb-slot { flex: 1 1 0; min-width: 0; max-width: 52px; aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 12px; background: transparent; color: var(--text); padding: 0; font-size: clamp(17px, 5.6vw, 26px); font-weight: 750; text-transform: uppercase; display: flex; align-items: center; justify-content: center; }
+.vrb-slot.full { border-style: solid; border-color: transparent; background: var(--surface); box-shadow: var(--shadow); }
+.vrb-slot.right { background: var(--good-bg); color: var(--good); border-color: var(--good); }
+.vrb-slot.shown { background: var(--surface-2); border-color: var(--line); }
+.vrb-tray { --per: 5; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.vrb-let { flex: 0 0 calc((100% - (var(--per) - 1) * 8px) / var(--per)); max-width: 60px; aspect-ratio: 1; border: 0; border-radius: 14px; padding: 0; background: var(--verbal-bg); color: var(--verbal); font-size: clamp(20px, 7vw, 30px); font-weight: 750; text-transform: uppercase; display: flex; align-items: center; justify-content: center; transition: opacity .12s, transform .08s; }
+.vrb-let:active { transform: scale(.93); }
+.vrb-let.used { opacity: .16; }
+.vrb-tray.off { opacity: .4; pointer-events: none; }
+
+/* ── A word as a row of cells: missing vowels, ladder ───────────────────── */
+.vrb-word { display: flex; gap: 5px; justify-content: center; width: 100%; }
+.vrb-cell { flex: 1 1 0; min-width: 0; max-width: 50px; aspect-ratio: 1; border: 0; border-radius: 12px; padding: 0; background: var(--surface); color: var(--text); font-size: clamp(17px, 5.6vw, 26px); font-weight: 750; text-transform: uppercase; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+.vrb-cell.blank { background: transparent; box-shadow: none; border: 2px dashed var(--line); color: var(--verbal); }
+.vrb-cell.blank.cur { border-color: var(--accent-text); border-style: solid; }
+.vrb-cell.blank.full { border-style: solid; border-color: var(--verbal); background: var(--verbal-bg); }
+.vrb-word.right .vrb-cell { background: var(--good-bg); color: var(--good); border-color: var(--good); }
+.vrb-word.missed .vrb-cell { opacity: .6; }
+.vrb-word.pick .vrb-cell.ok { color: var(--good); }
+.vrb-word.pick .vrb-cell.sel { box-shadow: inset 0 0 0 3px var(--accent-text); }
+.vrb-word.goal .vrb-cell { background: var(--surface-2); box-shadow: none; color: var(--muted); max-width: 42px; }
+.vrb-word.goal .vrb-cell.ok { background: var(--good-bg); color: var(--good); }
+.vrb-arrow { color: var(--muted); font-size: 20px; line-height: 1; }
+.vrb-trail { min-height: 24px; font-size: 17px; font-weight: 600; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; }
+.vrb-stack { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.vrb-skel { font-size: clamp(30px, 11vw, 48px); font-weight: 800; letter-spacing: .22em; margin-inline-end: -.22em; text-transform: uppercase; overflow-wrap: anywhere; text-align: center; }
+.vrb-stack.right .vrb-typed { border-color: var(--good); color: var(--good); }
+
+/* ── Typing line ────────────────────────────────────────────────────────── */
+.vrb-typed { min-height: 46px; min-width: 160px; max-width: 100%; padding: 4px 14px; border-bottom: 3px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.vrb-caret { width: 2px; height: 28px; background: var(--accent-text); animation: blink 1s steps(1) infinite; }
+
+/* ── Fluency round ──────────────────────────────────────────────────────── */
+.vrb-flu-top { display: flex; align-items: center; gap: 10px; width: 100%; }
+.vrb-flu-count { flex: 1; text-align: start; color: var(--muted); font-size: 15px; }
+.vrb-count { font-size: 22px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+.vrb-count.met { color: var(--good); }
+.vrb-clock { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.vrb-clock.low { color: var(--bad); }
+.vrb-done { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.vrb-found { flex: 1; min-height: 0; width: 100%; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; overflow: hidden; }
+.vrb-chip { padding: 5px 11px; border-radius: 999px; background: var(--verbal-bg); color: var(--verbal); font-size: 15px; font-weight: 650; animation: pop .15s; }
+
+/* ── Reading span ───────────────────────────────────────────────────────── */
+.vrb-sentence { font-size: clamp(22px, 6.6vw, 30px); font-weight: 650; line-height: 1.35; text-align: center; max-width: 22ch; }
+.vrb-judge .opt { min-height: 68px; font-size: 18px; }
+.vrb-seq { list-style: none; counter-reset: vrb; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; }
+.vrb-seq-slot { counter-increment: vrb; min-width: 74px; min-height: 40px; padding: 6px 10px; border-radius: 12px; border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 650; }
+.vrb-seq-slot::before { content: counter(vrb); color: var(--muted); font-size: 12px; font-weight: 700; }
+.vrb-seq-slot.full { border-style: solid; border-color: transparent; background: var(--surface); box-shadow: var(--shadow); }
+.vrb-seq-slot.right { background: var(--good-bg); color: var(--good); }
+.vrb-seq-slot.wrong { background: var(--bad-bg); color: var(--bad); }
+.vrb-pills .pill { min-height: 44px; color: var(--text); }
+.vrb-pills .pill:disabled { opacity: .25; }
+
+@media (max-height: 660px) {
+  .vrb-key { height: 44px; }
+  .vrb-kb { gap: 5px; }
+  .vrb-kb.vowels .vrb-key { height: 52px; }
+  .vrb-sentence { font-size: clamp(20px, 6vw, 26px); }
+}

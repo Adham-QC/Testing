@@ -1,1 +1,113 @@
-/* MindReps — reasoning and word styles (placeholder; filled in by the reasoning work). */
+/* MindReps — reasoning: pattern grids, scales, shape sums and puzzle boards.
+   Everything is prefixed rsn-. Colours come from the tokens in app.css. */
+
+.rsn-frame .fix-steps { font-size: 15px; line-height: 1.35; padding: 10px 14px; }
+.rsn-frame .fix-answer { font-size: 30px; line-height: 1; }
+.rsn-frame .fix { gap: 8px; }
+.rsn-shake { animation: shake .3s; }
+.rsn-msg { min-height: 21px; font-size: 14.5px; line-height: 1.4; color: var(--muted); text-align: center; }
+.rsn-msg.bad { color: var(--bad); }
+
+/* options under a drawing */
+.rsn-opts { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); margin-top: 0; }
+.rsn-opts .opt { min-height: 64px; padding: 6px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 750; }
+.rsn-opts .rsn-cell-svg { width: min(70px, 100%); height: auto; }
+
+/* ── Pattern figures ──────────────────────────────────────────────────── */
+.rsn-cell-svg { display: block; width: 100%; height: auto; color: var(--text); overflow: visible; }
+.rsn-fig { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linejoin: round; }
+.rsn-fig.f1 { fill: currentColor; fill-opacity: .3; }
+.rsn-fig.f2 { fill: currentColor; }
+.rsn-dot { fill: var(--reasoning); }
+.rsn-mx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(100%, 320px, calc(100vh - 384px)); }
+.rsn-mx-cell { aspect-ratio: 1; background: var(--surface); border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 7%; box-shadow: var(--shadow); }
+.rsn-mx-cell.ask { background: transparent; box-shadow: none; border: 2px dashed var(--accent-text); color: var(--accent-text); font-size: 34px; font-weight: 800; }
+.rsn-mx-cell.good { background: var(--good-bg); box-shadow: inset 0 0 0 3px var(--good); }
+.rsn-mx-cell.shown { box-shadow: inset 0 0 0 3px var(--accent-text); }
+.rsn-after .rsn-mx { width: min(100%, 300px, calc(100vh - 430px)); }
+
+/* ── Coloured shapes ──────────────────────────────────────────────────── */
+.rsn-sh.k0 { fill: var(--verbal); }
+.rsn-sh.k1 { fill: var(--math); }
+.rsn-sh.k2 { fill: var(--spatial); }
+.rsn-sh.k3 { fill: var(--memory); }
+.rsn-icon { width: 1.02em; height: 1.02em; flex: none; display: block; }
+.rsn-icon.big { width: 40px; height: 40px; }
+
+/* ── Scales ───────────────────────────────────────────────────────────── */
+.rsn-scales { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; max-width: 420px; justify-items: center; }
+.rsn-scales.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rsn-scale-box { width: 100%; max-width: 240px; background: var(--surface); border-radius: 14px; padding: 6px 8px 2px; box-shadow: var(--shadow); }
+.rsn-scale-box.ask { box-shadow: none; background: transparent; border: 2px dashed var(--accent-text); }
+.rsn-scale { display: block; width: 100%; height: auto; }
+.rsn-beam { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.rsn-post { stroke: var(--muted); stroke-width: 3; stroke-linecap: round; }
+.rsn-cord { stroke: var(--muted); stroke-width: 1.1; }
+.rsn-pan { stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; }
+.rsn-pivot { fill: var(--text); }
+.rsn-qmark { font-size: 15px; font-weight: 800; fill: var(--accent-text); }
+@media (max-height: 700px) { .rsn-scale-box { max-width: 200px; } }
+
+/* ── Shape sums ───────────────────────────────────────────────────────── */
+.q.rsn-eqs { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: clamp(24px, 7.6vw, 32px); font-weight: 700; letter-spacing: 0; }
+.q.rsn-eqs.many { gap: 5px; font-size: clamp(21px, 6.4vw, 27px); }
+.rsn-eq { display: flex; align-items: center; gap: .34em; }
+.rsn-eq.ask { margin-top: 6px; padding: 4px 16px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.rsn-eq.ask .rsn-op:last-child { color: var(--accent-text); }
+.rsn-op { color: var(--muted); }
+@media (max-height: 700px) { .q.rsn-eqs { gap: 4px; font-size: 23px; } .q.rsn-eqs.many { gap: 2px; font-size: 20px; } .rsn-eq.ask { margin-top: 3px; padding-block: 2px; } }
+
+/* ── Make the target ──────────────────────────────────────────────────── */
+.q.rsn-goal { color: var(--accent-text); }
+.rsn-log { min-height: 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
+.rsn-nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.rsn-n { min-width: 62px; height: 62px; padding: 0 12px; border: 2px solid transparent; border-radius: 16px; background: var(--surface); font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); }
+.rsn-n.made { background: var(--reasoning-bg); color: var(--reasoning); }
+.rsn-n.on { border-color: var(--accent-text); background: var(--accent); color: var(--accent-ink); }
+.rsn-n.good { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.rsn-n.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.rsn-n:active { transform: scale(.95); }
+.rsn-ops { display: flex; justify-content: center; gap: 10px; }
+.rsn-op-btn { width: 62px; height: 52px; border: 0; border-radius: 14px; background: var(--surface-2); font-size: 27px; font-weight: 700; line-height: 1; }
+.rsn-op-btn.on { background: var(--text); color: var(--bg); }
+
+/* ── Crack the code ───────────────────────────────────────────────────── */
+.rsn-code { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.rsn-legend { display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 8px; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+.rsn-legend .rsn-score { width: 20px; height: 20px; font-size: 11px; margin: 0; }
+.rsn-clue { display: flex; align-items: center; gap: 6px; }
+.rsn-digit { width: 38px; height: 38px; border-radius: 10px; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); }
+.rsn-score { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; margin-inline-start: 6px; }
+.rsn-score.hit { background: var(--good); color: var(--bg); }
+.rsn-score.near { box-shadow: inset 0 0 0 2.5px var(--star); color: var(--text); }
+.rsn-score.near + .rsn-score, .rsn-score.hit + .rsn-score { margin-inline-start: 0; }
+.rsn-score.zero { opacity: .5; }
+.rsn-clue.guess { margin-top: 8px; padding-inline-end: 72px; }
+.rsn-digit.slot { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+.rsn-digit.slot.next { box-shadow: inset 0 0 0 2.5px var(--accent-text); }
+.rsn-clue.guess.good .slot { background: var(--good-bg); color: var(--good); box-shadow: inset 0 0 0 2.5px var(--good); }
+.rsn-clue.guess.bad .slot { background: var(--bad-bg); color: var(--bad); box-shadow: inset 0 0 0 2.5px var(--bad); }
+.rsn-code.tight { gap: 5px; }
+.rsn-code.tight .rsn-digit { width: 32px; height: 32px; font-size: 18px; border-radius: 8px; }
+.rsn-code.tight .rsn-score { width: 26px; height: 26px; font-size: 14px; }
+.rsn-code.tight .rsn-clue.guess { padding-inline-end: 64px; margin-top: 5px; }
+.rsn-pad { display: grid; grid-template-columns: repeat(var(--keys, 5), minmax(0, 1fr)); gap: 8px; user-select: none; -webkit-user-select: none; }
+.rsn-key { height: 50px; padding: 0; border: 0; border-radius: 14px; background: var(--surface); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); touch-action: manipulation; }
+.rsn-key:active:not(:disabled) { transform: scale(.95); filter: brightness(.92); }
+.rsn-key:disabled { opacity: .3; }
+@media (max-height: 700px) { .rsn-key { height: 46px; } .rsn-frame .btn.big { min-height: 52px; } }
+
+/* ── Grid logic ───────────────────────────────────────────────────────── */
+.rsn-grid { --gap: 5px; display: grid; width: min(100%, 340px, calc(100vh - 356px)); aspect-ratio: 1; user-select: none; -webkit-user-select: none; }
+.rsn-grid.signs { --gap: 16px; }
+.rsn-grid.signs.n6 { --gap: 13px; }
+.rsn-gc { min-width: 0; padding: 0; border: 0; border-radius: 10px; background: var(--surface); color: var(--accent-text); font-size: clamp(18px, 6vw, 28px); font-weight: 750; font-variant-numeric: tabular-nums; box-shadow: var(--shadow); touch-action: manipulation; }
+.rsn-grid.n6 .rsn-gc { font-size: clamp(17px, 5vw, 24px); border-radius: 8px; }
+.rsn-gc.given { background: var(--surface-2); color: var(--text); box-shadow: none; opacity: 1; }
+.rsn-gc.on { box-shadow: inset 0 0 0 3px var(--accent-text); }
+.rsn-gc.dup { color: var(--bad); }
+.rsn-gc.bad { background: var(--bad-bg); color: var(--bad); }
+.rsn-grid.good .rsn-gc:not(.given) { background: var(--good-bg); color: var(--good); }
+.rsn-grid.shown .rsn-gc.fixed { background: var(--bad-bg); color: var(--text); box-shadow: inset 0 0 0 2.5px var(--bad); }
+.rsn-sign { display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; line-height: 1; color: var(--muted); }
+.rsn-sign.down { transform: rotate(90deg); }
