@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1016">
+  <title>MindReps</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>MindReps needs JavaScript to run.</noscript>
+
+  <!-- core (no DOM) -->
+  <script src="js/core/ns.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/levels.js"></script>
+  <script src="js/core/srs.js"></script>
+  <script src="js/core/planner.js"></script>
+  <script src="js/core/audio.js"></script>
+
+  <!-- skills and content (pure generators; tested in Node) -->
+  <script src="js/skills/math-basic.js"></script>
+  <script src="js/skills/math-tricks.js"></script>
+  <script src="js/skills/math-life.js"></script>
+  <script src="js/content/lessons.js"></script>
+  <script src="js/content/decks.js"></script>
+
+  <!-- ui + engines (browser only) -->
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/session.js"></script>
+  <script src="js/engines/numeric.js"></script>
+  <script src="js/engines/choice.js"></script>
+  <script src="js/engines/facts.js"></script>
+  <script src="js/ui/app.js"></script>
+</body>
+</html>
