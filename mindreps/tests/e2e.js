@@ -6,7 +6,12 @@
  *  3. a full daily workout through the real buttons, streak goes to 1
  *  4. reload: progress is still there
  *  5. jump a day ahead: new plan, streak waiting, cards due
- *  6. no console errors anywhere
+ *  6. by hand: keypad taps, a wrong answer, quitting mid-round, a My Deck
+ *     card, backup and restore, a first-time lesson, a 360x640 screen
+ *  7. no console errors anywhere
+ *
+ * ONLY=id,id plays just those exercises and skips steps 3-6.
+ * FLOW=1 plays two exercises and then all of steps 3-6 (a quick check).
  *
  * Needs Playwright with Chromium (pre-installed where this was developed). */
 'use strict';
@@ -17,6 +22,8 @@ const { chromium } = require('playwright');
 const URL = 'file://' + path.join(__dirname, '..', 'index.html');
 const shots = process.argv[2] || null;
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+// FLOW=1 plays just two exercises and then the whole user-flow part (ONLY skips that part)
+const flow = !!process.env.FLOW;
 let failures = 0;
 function ok(cond, msg) { if (!cond) { failures++; console.log('  FAIL ' + msg); } return cond; }
 
@@ -50,7 +57,7 @@ function ok(cond, msg) { if (!cond) { failures++; console.log('  FAIL ' + msg); 
   ok(missing.length === 0, 'skills without an engine: ' + missing.map(function (s) { return s.id + '(' + s.engine + ')'; }).join(', '));
   let played = 0;
   for (const s of skills) {
-    if (!s.has || (only && only.indexOf(s.id) < 0)) continue;
+    if (!s.has || (only && only.indexOf(s.id) < 0) || (flow && s.id !== 'add-1d' && s.id !== 'span-digits')) continue;
     for (const lv of [1, 6]) {
       const r = await page.evaluate(function (a) { return MR.debug.play(a[0], a[1], 'perfect'); }, [s.id, lv]);
       if (!ok(!r.error, s.id + ' L' + lv + ' perfect: ' + r.error)) continue;
@@ -188,6 +195,10 @@ function ok(cond, msg) { if (!cond) { failures++; console.log('  FAIL ' + msg); 
     await page.setViewportSize({ width: 360, height: 640 });
     await page.evaluate(function () { MR.session.start([{ k: 'skill', s: 'frac-addsub', lv: 4 }], { mode: 'practice' }); });
     await page.waitForSelector('.intro .btn.primary');
+    // first meeting with a technique: its lesson card opens over the intro
+    await page.waitForSelector('.modal .lesson');
+    await page.click('.modal-actions .btn.primary');
+    ok(await page.evaluate(function () { return !document.querySelector('.modal') && MR.state.lessons['frac-add'] === 1; }), 'the lesson closes and is marked as read');
     await page.click('.intro .btn.primary');
     await page.waitForSelector('.numpad');
     ok(await page.evaluate(function () { var d = document.documentElement; return d.scrollHeight <= window.innerHeight + 1 && d.scrollWidth <= window.innerWidth + 1; }), 'a keypad round fits a 360x640 screen');
