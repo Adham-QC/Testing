@@ -28,7 +28,9 @@
       if (len > 34) qEl.classList.add('wordy'); else if (len > 16) qEl.classList.add('mid');
     }
     var top = h('div.ask-top', [qEl, p.note ? h('div.q-note', { text: MR.t(p.note) }) : null]);
-    var opts = h('div.opts.' + layout + (p.options.length > 4 ? '.many' : ''));
+    // more than four answers: three columns if every label is short, else compact pairs
+    var longest = renderOpt ? 0 : Math.max.apply(null, p.options.map(function (x) { return MR.t(String(x)).replace(/\{[^}]*\}/g, 'x').length; }));
+    var opts = h('div.opts.' + layout + (p.options.length > 4 ? (longest > 7 ? '.pairs' : '.many') : ''));
     var timerBar = deadline ? h('div.deadline', [h('div.deadline-fill')]) : null;
     var t0 = ctx.now();
 

@@ -292,10 +292,12 @@ button.row:active { background: var(--surface-2); }
 @media (max-height: 600px) { .key { height: 46px; } .q { font-size: 34px; } }
 
 .opts { display: grid; gap: 10px; margin-top: 12px; }
-.opts.grid { grid-template-columns: 1fr 1fr; }
-.opts.row { grid-auto-flow: column; grid-auto-columns: 1fr; }
-.opts.grid.many { grid-template-columns: repeat(3, 1fr); }
-.opt { min-height: 62px; border-radius: 16px; border: 2px solid transparent; background: var(--surface); font-size: 20px; font-weight: 650; padding: 10px 14px; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
+.opts.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opts.row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.opts.grid.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opts.grid.pairs .opt { min-height: 56px; }
+.opts.grid.many .opt { padding-inline: 6px; }
+.opt { min-width: 0; overflow-wrap: anywhere; min-height: 62px; border-radius: 16px; border: 2px solid transparent; background: var(--surface); font-size: 20px; font-weight: 650; padding: 10px 14px; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
 .opts.grid .opt, .opts.row .opt { min-height: 76px; }
 .opt:active:not(:disabled) { transform: scale(.97); }
 .opt.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
