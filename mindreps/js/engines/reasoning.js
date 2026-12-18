@@ -398,14 +398,14 @@
     var board = h('div.rsn-grid' + (p.gt.length ? '.signs' : '') + '.n' + n, { dir: 'ltr' });
     board.style.gridTemplateColumns = tracks.join(' ');
     board.style.gridTemplateRows = tracks.join(' ');
-    var cells = [];
+    var cells = [], repaint = function () {};   // set once the board's painter exists
     for (i = 0; i < N; i++) {
       (function (i) {
         var c = h('button.rsn-gc' + (p.givens[i] ? '.given' : ''), { type: 'button', 'data-i': i });
         c.style.gridRow = String(2 * Math.floor(i / n) + 1);
         c.style.gridColumn = String(2 * (i % n) + 1);
         if (p.givens[i]) c.disabled = true;
-        else c.addEventListener('pointerdown', function (e) { e.preventDefault(); if (!done) { sel = i; paint(); } });
+        else c.addEventListener('pointerdown', function (e) { e.preventDefault(); if (!done) { sel = i; repaint(); } });
         cells.push(c); board.appendChild(c);
       })(i);
     }
@@ -431,6 +431,7 @@
         }
         return false;
       }
+      repaint = paint;
       function paint() {
         var full = true;
         cells.forEach(function (c, i) {

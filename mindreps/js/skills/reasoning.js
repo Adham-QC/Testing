@@ -291,7 +291,7 @@
     gen: function (L, r) {
       var lo = L <= 2 ? 2 : L <= 7 ? 10 : 100, hi = L <= 2 ? 40 : L <= 4 ? 99 : L <= 7 ? 160 : Math.min(999, 300 + 60 * (L - 8));
       var keys = L <= ODD_LEVELS.length ? ODD_LEVELS[L - 1] : ODD_HARD;
-      for (var guard = 0; guard < 60; guard++) {
+      for (var guard = 0; guard < 400; guard++) {
         var prop = ODDKEY[r.pick(keys)], yes = [], n;
         for (n = lo; n <= hi; n++) if (prop.test(n)) yes.push(n);
         if (yes.length < 4) continue;
@@ -304,8 +304,8 @@
         return { q: t('Which is the odd one out?'), options: nums.map(String), a: a,
           steps: [t('The others are all {what}', { what: t(prop.text, prop.vars) })], meta: ['odd', prop.key, nums] };
       }
-      return { q: t('Which is the odd one out?'), options: ['12', '18', '35', '24', '30'], a: 2,
-        steps: [t('The others are all {what}', { what: t('even numbers') })], meta: ['odd', 'mult2', [12, 18, 35, 24, 30]] };
+      return { q: t('Which is the odd one out?'), options: ['12', '18', '35', '24', '28'], a: 2,
+        steps: [t('The others are all {what}', { what: t('even numbers') })], meta: ['odd', 'mult2', [12, 18, 35, 24, 28]] };
     }
   });
 
@@ -425,6 +425,7 @@
     },
     lin: function (r, s) {
       var a = r.int(2, 2 + Math.min(3, s)), b = r.int(1, 3 + s) * (r.chance(0.5) ? 1 : -1), x1 = r.int(2, 5 + s), x2 = r.int(2, 6 + s), q = r.int(2, 8 + s);
+      if (x2 === x1) x2 += 1;                    // two different examples, or the rule is not pinned down
       return { kind: 'num', pairs: [[x1, a * x1 + b], [x2, a * x2 + b]], q: q, a: a * q + b, rule: ['lin', a, b],
         why: b > 0 ? t('Multiply by {a}, then add {b}', { a: a, b: b }) : t('Multiply by {a}, then subtract {b}', { a: a, b: -b }) };
     },
@@ -860,6 +861,11 @@
             tryPairs.splice(at, 1, [order[a], order[b]]);
           }
         }
+        // everyone has to be named in a clue: a person who is only an answer button is not part of the story
+        var named = {}, nNamed = 0;
+        tryPairs.forEach(function (pr) { named[pr[0]] = 1; named[pr[1]] = 1; });
+        for (i = 0; i < n; i++) if (named[i]) nNamed++;
+        if (nNamed < n) continue;
         cand = R.orderCandidates(n, tryPairs, rank);
         if (unsure ? cand.who.length > 1 : cand.who.length === 1) pairs = tryPairs;
       }
@@ -1129,13 +1135,16 @@
     if (!R.balanceForced(k, cands, 'count', cnt, target, unit)) return null;
     var weighs = balPrune(k, cands, 'count', cnt, target, unit, r).map(function (wg) { return balFlip(r, wg); });
     if (weighs.length > 4) return null;
+    // the explanation may only count shapes the scales pin down, and it needs every shape of the asked pan
+    var fixed = heavy.filter(function (s) { return R.balanceForced(k, weighs, 'count', w[s], [s], unit); });
+    if (target.some(function (s) { return fixed.indexOf(s) < 0; })) return null;
     var opts = [cnt], pool = r.shuffle([cnt - 1, cnt + 1, cnt - 2, cnt + 2]).concat([cnt + 3, cnt + 4, cnt * 2]);
     for (i = 0; i < pool.length && opts.length < 4; i++) if (pool[i] >= 1 && opts.indexOf(pool[i]) < 0) opts.push(pool[i]);
     opts.sort(function (p, q) { return p - q; });
     return { kind: 'count', k: k, weighs: weighs, target: target, unit: unit, options: opts, a: opts.indexOf(cnt), w: w,
       q: t('How many {shapes} make the last scale level?', { shapes: t(BAL_PL[unit]) }),
       steps: [t('Count everything in {shapes}: {list}', { shapes: t(BAL_PL[unit]),
-        list: heavy.map(function (s) { return t(BAL[s]) + ' = ' + w[s]; }).join(', ') })] };
+        list: fixed.map(function (s) { return t(BAL[s]) + ' = ' + w[s]; }).join(', ') })] };
   }
 
   def('balance', {
@@ -1145,7 +1154,7 @@
     time: function (L) { return tier(L, [10, 12, 18, 16, 24, 26, 30, 32, 36]) - Math.min(8, grow(L, 14, 5, 8)); },
     gen: function (L, r) {
       var mode = L > 9 ? r.pick(['mixed', 'mixed', 'count']) : tier(L, ['order', 'order', 'count', 'order', 'mixed', 'count', 'mixed', 'count', 'mixed']);
-      for (var guard = 0; guard < 14; guard++) {
+      for (var guard = 0; guard < 60; guard++) {
         var p = mode === 'order' ? balOrder(L, r) : mode === 'count' ? balCount(L, r) : balMixed(L, r);
         if (p) return p;
       }
@@ -1217,7 +1226,10 @@
       function mix(world) {
         return names.map(function (nm, i2) { return world >> i2 & 1 ? t('{a} truthful', { a: nm }) : t('{a} lying', { a: nm }); }).join(', ');
       }
-      var why = found.a === 2 ? [t('Both of these hold together:'), mix(worlds[0]), mix(worlds[worlds.length - 1])]
+      // for "cannot tell", show two mixes that disagree about the person asked for
+      var other2 = worlds[worlds.length - 1];
+      if (found.a === 2) for (i = worlds.length - 1; i > 0; i--) if ((worlds[i] >> found.who & 1) !== (worlds[0] >> found.who & 1)) other2 = worlds[i];
+      var why = found.a === 2 ? [t('Both of these hold together:'), mix(worlds[0]), mix(other2)]
         : worlds.length === 1 ? [t('Only one mix holds together:'), mix(worlds[0])]
           : [found.a === 0 ? t('{a} tells the truth in every mix that holds together.', { a: names[found.who] })
             : t('{a} lies in every mix that holds together.', { a: names[found.who] }), t('For example: {mix}', { mix: mix(worlds[0]) })];
@@ -1383,7 +1395,7 @@
       var k = L <= 2 ? 3 : L <= 6 ? 4 : 5, maxN = L <= 2 ? 9 : L <= 4 ? 10 : L <= 8 ? 12 : 15;
       var ops = L <= 1 ? ['+', '-'] : L <= 3 ? ['+', '-', '*'] : ['+', '-', '*', '*', '/'];
       var tMin = L <= 2 ? 5 : 10, tMax = L <= 2 ? 30 : L <= 4 ? 50 : L <= 6 ? 80 : L <= 9 ? 120 : Math.min(500, 150 + 30 * (L - 10));
-      for (var guard = 0; guard < 60; guard++) {
+      for (var guard = 0; guard < 400; guard++) {
         var nums = [], i, pool, sol = [], used = {}, bad = false;
         for (i = 0; i < k; i++) nums.push(L >= 9 && i === 0 && r.chance(0.4) ? r.pick([20, 25, 50]) : r.int(1, maxN));
         pool = nums.slice();
