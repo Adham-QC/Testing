@@ -554,12 +554,15 @@ test('fold-punch: folding, punching and opening the sheet gives the marked optio
     const keys = p.opts.map(function (o) { return sorted(o).join(','); });
     assert.strictEqual(new Set(keys).size, 4, 'two options show the same sheet');
     assert.strictEqual(keys.indexOf(sim.holes.join(',')), p.a, 'the marked option is the opened sheet');
+    // the packet keeps room to choose: folded down to two squares, every answer is the same few stripes
+    const room = (box[2] - box[0]) * (box[3] - box[1]);
+    assert.ok(room >= 4 && p.punches.length < room, 'the folded packet has ' + room + ' squares for ' + p.punches.length + ' holes');
     lad.note(L, 'sheet', g);
-    lad.note(L, 'folds', p.folds.length);
-    lad.note(L, 'punches', p.punches.length);
+    // from level 10 a sheet has either a fourth fold or a fourth hole, so these are averages
+    lad.note(L, 'folds', p.folds.length, 'mean');
+    lad.note(L, 'punches', p.punches.length, 'mean');
   });
-  // a packet folded down to two squares has room for one punch only
-  lad.check('fold-punch', ['punches@4', 'punches@13']);
+  lad.check('fold-punch');
 });
 
 // ── compass and walks ───────────────────────────────────────────────────

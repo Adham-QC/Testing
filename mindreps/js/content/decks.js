@@ -230,6 +230,8 @@
     { h: 'Your data' },
     { p: 'Everything stays on this device. Nothing is sent anywhere. Use the backup code in Settings to move your progress to another phone or browser.' },
     { h: 'If you are worried about your memory' },
-    { p: 'Slower sums and everyday forgetfulness in your twenties and thirties usually come from lack of practice, short sleep, stress, or doing three things at once. If it is getting worse quickly or getting in the way of work and daily life, that is worth a conversation with a doctor, not an app.' }
+    { p: 'Slower sums and everyday forgetfulness in your twenties and thirties usually come from lack of practice, short sleep, stress, or doing three things at once. If it is getting worse quickly or getting in the way of work and daily life, that is worth a conversation with a doctor, not an app.' },
+    { h: 'Credits' },
+    { p: 'The English dictionary behind the word exercises is derived from SCOWL (Spell Checker Oriented Word Lists), copyright 2000\u20132016 Kevin Atkinson, used under its permissive licence. The full notice ships with the app as THIRD-PARTY.md.' }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);

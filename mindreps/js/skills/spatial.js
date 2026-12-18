@@ -407,9 +407,14 @@
     time: function (L) { return pace(L, [7, 9, 10, 12, 12, 13, 15, 16, 17, 18], 9); },
     renderQ: draw('foldQ'), renderOpt: draw('foldOpt'),
     gen: function (L, r) {
-      var G = L <= 6 ? 4 : 8;
-      var nf = L <= 1 ? 1 : L <= 3 ? 2 : L <= 6 ? 3 : Math.min(5, 3 + grow(L, 7, 3, 2));
-      var wantP = L <= 2 ? 1 : L <= 8 ? 2 : 3;
+      // The folded packet must keep room to choose where the holes go, or the
+      // answer is always one of the same few stripes. So a 4x4 sheet takes two
+      // folds at most, and an 8x8 sheet usually three (eight squares to punch).
+      var G = L <= 3 ? 4 : 8;
+      var nf = L <= 1 ? 1 : L <= 3 ? 2 : 3;
+      var wantP = L <= 2 ? 1 : L <= 6 ? 2 : L <= 9 ? 3 : 4;
+      // from level 10, some sheets take a fourth fold in place of the fourth hole
+      if (L >= 10 && r.chance(0.35)) { nf = 4; wantP = 3; }
       for (var attempt = 0; attempt < 60; attempt++) {
         var rc = [0, 0, G, G], folds = [], i;
         for (i = 0; i < nf; i++) {
