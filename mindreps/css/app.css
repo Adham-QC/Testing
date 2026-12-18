@@ -135,7 +135,7 @@ body.playing .view { padding-bottom: 0; }
 
 .switch { position: relative; width: 52px; height: 32px; flex: none; border-radius: 16px; border: 0; background: var(--surface-2); padding: 3px; display: flex; transition: background .15s; }
 .switch .knob { width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s; }
-.switch::after { content: ''; position: absolute; inset: -8px -4px; }
+.switch::after { content: ''; position: absolute; top: -8px; bottom: -8px; left: -4px; right: -4px; }
 .switch.on { background: var(--accent); }
 .switch.on .knob { transform: translateX(20px); background: var(--accent-ink); }
 [dir="rtl"] .switch.on .knob { transform: translateX(-20px); }
@@ -366,7 +366,7 @@ button.row:active { background: var(--surface-2); }
 .lesson-ex { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font-weight: 650; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 4px; }
 .lesson-tip { color: var(--accent-text); font-weight: 600; }
 
-.modal-wrap { position: fixed; inset: 0; z-index: 20; background: rgba(8, 10, 14, .6); display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
+.modal-wrap { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: rgba(8, 10, 14, .6); display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
 .modal { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 24px 24px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; animation: rise .2s ease-out; }
 .modal-title { font-size: 21px; font-weight: 750; }
 .modal-text { color: var(--muted); }
@@ -381,4 +381,10 @@ button.row:active { background: var(--surface-2); }
 
 @media (prefers-reduced-motion: reduce) {
   *:not(.deadline-fill), *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
+}
+
+/* WebViews older than 2021 have no aspect-ratio: keep boards usable anyway */
+@supports not (aspect-ratio: 1) {
+  .tile { min-height: 56px; }
+  .prg-cell { min-height: 18px; }
 }
