@@ -7,3 +7,7 @@ android/local.properties
 # Debian package downloaded during build
 android/dalvik-exchange*.deb
 *.deb
+
+# MindReps build output (the signed APK is copied to releases/)
+mindreps/build_output/
+node_modules/

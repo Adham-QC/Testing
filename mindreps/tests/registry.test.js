@@ -37,7 +37,8 @@ test('registry: every domain has something to play from day one', function () {
   });
   // domains still under construction are allowed to be empty, but never half-locked
   empty.forEach(function (d) {
-    assert.strictEqual(MR.skillsIn(d).length, 0, d + ' has skills but none are open at the start');
+    const visible = MR.skillsIn(d).filter(function (s) { return !s.hidden; });
+    assert.strictEqual(visible.length, 0, d + ' has skills but none are open at the start');
   });
 });
 

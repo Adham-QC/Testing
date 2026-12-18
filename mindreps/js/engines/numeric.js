@@ -31,7 +31,7 @@
     });
   };
 
-  // p: { q, a, fmt, note, pre, unit, steps, neg, dp }   o: { renderQ(p, el) }
+  // p: { q, a, fmt, note, pre, unit, steps, neg, dp }   o: { renderQ(p, el), plain, quick }
   MR.ask.numeric = function (ctx, p, o) {
     o = o || {};
     var el = ui.clear(ctx.el);
@@ -76,6 +76,10 @@
         if (ok) {
           ans.classList.add('good');
           ctx.wait(260).then(function () { resolve({ ok: true, ms: ms, input: input }); }, function () {});
+        } else if (o.quick) {
+          // speeded tasks: flash red and move on, no explanation
+          ans.classList.add('bad');
+          ctx.wait(380).then(function () { resolve({ ok: false, ms: ms, input: input }); }, function () {});
         } else {
           ans.classList.add('bad');
           pad.remove();

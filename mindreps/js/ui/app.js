@@ -473,9 +473,15 @@
     },
 
     applyTheme: function () {
-      var t = MR.state.settings.theme;
+      var t = MR.state.settings.theme, nat = g.MRNative;
+      // inside the Android app the system setting comes from the wrapper (a WebView does not reliably report it)
+      if (t !== 'light' && t !== 'dark' && nat && nat.isNight) { try { t = nat.isNight() ? 'dark' : 'light'; } catch (e) { /* browser */ } }
       if (t === 'light' || t === 'dark') doc.documentElement.setAttribute('data-theme', t);
       else doc.documentElement.removeAttribute('data-theme');
+      var dark = t === 'dark' || (t !== 'light' && !!g.matchMedia && g.matchMedia('(prefers-color-scheme: dark)').matches);
+      var meta = doc.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#0d1016' : '#f4f3ee');
+      if (nat && nat.setBars) { try { nat.setBars(dark); } catch (e) { /* browser */ } }
     },
 
     go: function (hash, replace) {
