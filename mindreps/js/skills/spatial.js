@@ -112,13 +112,24 @@
     for (var i = 0; i < S.ROTS.length; i++) if (S.key3(S.turn3(cubes, S.ROTS[i])) === mk) return false;
     return true;
   };
-  // seen from the front-right-top corner, no cube sits exactly behind another
+  // Seen from the front-right-top corner, every cube shows at least half a face.
+  // All outlines fall on one grid of triangles: a cube covers six of them (two
+  // per face), each named here by the sight line through its middle, and the
+  // nearest cube on a sight line is the one that is seen.
+  function sightTris(c) {
+    var a = 3 * (c[0] - c[2]), b = 3 * (c[1] - c[2]);
+    return [(a - 1) + ',' + (b - 2), (a - 2) + ',' + (b - 1), (a + 2) + ',' + (b + 1), (a + 1) + ',' + (b - 1), (a + 1) + ',' + (b + 2), (a - 1) + ',' + (b + 1)];
+  }
   S.clearView = function (cubes) {
-    var seen = {};
-    for (var i = 0; i < cubes.length; i++) {
-      var k = (cubes[i][0] - cubes[i][1]) + ',' + (cubes[i][0] + cubes[i][1] - 2 * cubes[i][2]);
-      if (seen[k]) return false;
-      seen[k] = 1;
+    var front = {}, i, j, tris, depth, shows;
+    for (i = 0; i < cubes.length; i++) {
+      tris = sightTris(cubes[i]); depth = cubes[i][0] + cubes[i][1] + cubes[i][2];
+      for (j = 0; j < 6; j++) if (front[tris[j]] === undefined || front[tris[j]] < depth) front[tris[j]] = depth;
+    }
+    for (i = 0; i < cubes.length; i++) {
+      tris = sightTris(cubes[i]); depth = cubes[i][0] + cubes[i][1] + cubes[i][2]; shows = false;
+      for (j = 0; j < 6; j++) if (front[tris[j]] === depth) shows = true;
+      if (!shows) return false;                        // hidden behind the others: the figure could not be read
     }
     return true;
   };
@@ -731,7 +742,8 @@
     time: function (L) { return pace(L, [7, 8, 9, 10, 12, 12, 13, 13, 14, 14, 15], 7); },
     renderQ: draw('clockQ'),
     check: function (p, input) {
-      var ok = MR.num.check(p, input);
+      // a dial does not tell morning from evening: 0:30 for 12:30 and 21:40 for 9:40 are the same reading
+      var ok = MR.num.check(p, input) || MR.num.check({ fmt: 'time', a: (p.a + 720) % 1440 }, input);
       if (!ok && MR.spa.draw) MR.spa.draw.clockReveal(p);
       return ok;
     },

@@ -88,12 +88,14 @@ kept in that browser's local storage.
 cd mindreps
 node --test tests/*.test.js     # generators, scheduler, storage (Node 18+)
 node tests/e2e.js /tmp/shots    # plays every exercise in Chromium (needs Playwright)
+node tests/taps.js              # taps every exercise's controls with real pointer events
 ```
 
 The unit tests check each generator's answers against an independent solver at
 many levels and seeds. The browser test plays every exercise once perfectly and
 once badly, runs a full workout, reloads, and moves the clock forward to check
-streaks and reviews.
+streaks and reviews. The tap test opens every exercise and presses its controls
+at random with real pointer events, failing if any handler throws.
 
 ### Rebuild the APK
 
