@@ -35,7 +35,7 @@
       h('div.logo', [h('span.logo-mark', { text: 'M' }), h('span.logo-word', { text: 'MindReps' })]),
       h('h1', { text: MR.t('Daily reps for your head.') }),
       h('ul.onboard-list', [
-        h('li', [ui.icon('bolt'), h('span', { text: MR.t('Mental math, memory, focus, logic — about 100 exercises with endless levels.') })]),
+        h('li', [ui.icon('bolt'), h('span', { text: MR.t('Mental math, memory, focus, logic, spatial thinking and words — about 130 exercises with endless levels.') })]),
         h('li', [ui.icon('clock'), h('span', { text: MR.t('One short workout a day. It adapts to you and brings things back before you forget them.') })]),
         h('li', [ui.icon('chart'), h('span', { text: MR.t('You get better at what you practise, so you practise the real thing. Progress is measured, not made up.') })])
       ]),
