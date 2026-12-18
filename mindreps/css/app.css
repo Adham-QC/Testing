@@ -146,7 +146,7 @@ body.playing .view { padding-bottom: 0; }
 .top .icon-btn + .top-title { margin-inline-start: 0; }
 
 .tabbar {
-  position: fixed; inset-inline: 0; bottom: 0; max-width: 520px; margin: 0 auto; display: flex; z-index: 5;
+  position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; display: flex; z-index: 5;
   background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .tab { flex: 1; height: 64px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
@@ -215,8 +215,9 @@ button.row:active { background: var(--surface-2); }
 .plan-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-chip { position: relative; display: inline-flex; }
 .plan-chip.done .badge { opacity: .45; }
-.plan-tick { position: absolute; inset-inline-end: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--good); color: var(--surface); display: flex; align-items: center; justify-content: center; }
+.plan-tick { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--good); color: var(--surface); display: flex; align-items: center; justify-content: center; }
 .plan-tick .ic { width: 12px; height: 12px; stroke-width: 3; }
+[dir="rtl"] .plan-tick { right: auto; left: -5px; }
 .tip { display: flex; gap: 12px; align-items: flex-start; }
 .tip > .ic { color: var(--star); margin-top: 2px; }
 .tip-title { font-weight: 700; margin-bottom: 2px; }
@@ -376,7 +377,7 @@ button.row:active { background: var(--surface-2); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 
-.toast { position: fixed; inset-inline: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; max-width: 420px; z-index: 30; background: var(--text); color: var(--bg); border-radius: 14px; padding: 12px 16px; text-align: center; font-weight: 600; animation: rise .2s ease-out; transition: opacity .3s; }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; max-width: 420px; z-index: 30; background: var(--text); color: var(--bg); border-radius: 14px; padding: 12px 16px; text-align: center; font-weight: 600; animation: rise .2s ease-out; transition: opacity .3s; }
 .toast.out { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -387,4 +388,13 @@ button.row:active { background: var(--surface-2); }
 @supports not (aspect-ratio: 1) {
   .tile { min-height: 56px; }
   .prg-cell { min-height: 18px; }
+  .prg-rt { min-height: 200px; }
+  .mem-nb-cell { min-height: 72px; }
+  .mem-nb-one { min-height: 150px; }
+  .mem-card { min-height: 56px; }
+  .att-pad { min-height: 84px; }
+  .rsn-mx-cell { min-height: 84px; }
+  .rsn-grid { min-height: 300px; }
+  .vrb-slot, .vrb-cell { min-height: 44px; }
+  .vrb-let { min-height: 52px; }
 }
