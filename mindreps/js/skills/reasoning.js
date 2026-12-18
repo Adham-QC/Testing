@@ -335,6 +335,23 @@
     for (c = -3; c <= 3; c++) if (c) put('sqc', sqc(c));
     put('rev', function (v) { return parseInt(rev(String(v)), 10); });
     put('dsum', function (v) { return m.digitSum(v); });
+    // Readings outside the rule families used here that one small example can still suggest
+    // (2 : 6 is "times 3", but also 2 x 3). No wrong option may fit one of them either.
+    put('tri', function (v) { return v * (v + 1) / 2; });
+    put('nprev', function (v) { return v * (v - 1); });
+    put('nnext', function (v) { return v * (v + 1); });
+    put('nnext2', function (v) { return v * (v + 2); });
+    put('halfsq', function (v) { return v * v / 2; });
+    put('twosq', function (v) { return 2 * v * v; });
+    put('sqnext', function (v) { return (v + 1) * (v + 1); });
+    put('sqprev', function (v) { return (v - 1) * (v - 1); });
+    put('cubeup', function (v) { return v * v * v + 1; });
+    put('cubedown', function (v) { return v * v * v - 1; });
+    put('pow2', function (v) { return Math.pow(2, v); });
+    put('pow3', function (v) { return Math.pow(3, v); });
+    put('self', function (v) { return Math.pow(v, v); });
+    put('fact', function (v) { var f2 = 1; for (var k = 2; k <= v && f2 < 1e12; k++) f2 *= k; return f2; });
+    put('prime', function (v) { return Number.isInteger(v) && v >= 1 ? nextPrime(v) : NaN; });
     return out;
   };
   R.letterRulePreds = function (pairs, q) {
@@ -488,7 +505,7 @@
         a = opts.indexOf(o.a);
         return { q: anaQ(o.pairs, o.q), options: opts.map(String), a: a, steps: [o.why], meta: ['ana', o.kind, o.pairs, o.q, o.rule, o.a] };
       }
-      return { q: anaQ([[2, 6]], 5), options: ['7', '9', '13', '15'], a: 3, steps: [t('Multiply by {k}', { k: 3 })], meta: ['ana', 'num', [[2, 6]], 5, ['mul', 3], 15] };
+      return { q: anaQ([[2, 6]], 5), options: ['7', '11', '13', '15'], a: 3, steps: [t('Multiply by {k}', { k: 3 })], meta: ['ana', 'num', [[2, 6]], 5, ['mul', 3], 15] };
     }
   });
 

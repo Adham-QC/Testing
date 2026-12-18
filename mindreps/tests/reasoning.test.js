@@ -433,6 +433,22 @@ function anaAlternatives(kind, pairs) {
     for (let c = -3; c <= 3; c++) if (c) (function (c2) { tryRule('square' + (c2 > 0 ? '+' : '') + c2, function (v) { return v * v + c2; }); })(c);
     tryRule('digits reversed', function (v) { return Number(backwards(String(v))); });
     tryRule('digit sum', function (v) { return sum(digitsOf(v)); });
+    // readings outside the app's own rule families that one small example pair can still suggest
+    tryRule('triangular number', function (v) { let total = 0; for (let i = 1; i <= v; i++) total += i; return total; });
+    tryRule('times the number before', function (v) { return v * (v - 1); });
+    tryRule('times the next number', function (v) { return v * (v + 1); });
+    tryRule('times the number two on', function (v) { return v * (v + 2); });
+    tryRule('half the square', function (v) { return v * v / 2; });
+    tryRule('twice the square', function (v) { return 2 * v * v; });
+    tryRule('square of the next number', function (v) { return (v + 1) * (v + 1); });
+    tryRule('square of the number before', function (v) { return (v - 1) * (v - 1); });
+    tryRule('cube plus one', function (v) { return v * v * v + 1; });
+    tryRule('cube minus one', function (v) { return v * v * v - 1; });
+    tryRule('power of 2', function (v) { return Math.pow(2, v); });
+    tryRule('power of 3', function (v) { return Math.pow(3, v); });
+    tryRule('to its own power', function (v) { return Math.pow(v, v); });
+    tryRule('factorial', function (v) { let prod = 1; for (let i = 2; i <= v && prod < 1e12; i++) prod *= i; return prod; });
+    tryRule('next prime', function (v) { return isInt(v) && v >= 1 ? nextPrime(v) : NaN; });
   } else if (kind === 'ln') {
     tryRule('place', pos);
     tryRule('place from the end', function (c) { return 27 - pos(c); });
@@ -452,7 +468,7 @@ function anaAlternatives(kind, pairs) {
 
 test('analogies: the marked option is the rule applied to the query, and no other simple rule lands on an option', function () {
   const rules = {};
-  sweep('analogies', function (p) {
+  const check = function (p) {
     choiceShape(p, 4);
     const kind = p.meta[1], pairs = p.meta[2], q = p.meta[3], rule = p.meta[4], fn = anaRule(kind, rule);
     assert.strictEqual(p.meta[0], 'ana');
@@ -483,8 +499,34 @@ test('analogies: the marked option is the rule applied to the query, and no othe
       const v = String(alt[1](q)), at = p.options.indexOf(v);
       assert.ok(at < 0 || at === p.a, '"' + alt[0] + '" also explains ' + JSON.stringify(pairs) + ' and makes option ' + v + ' right for ' + q);
     });
-  });
+  };
+  sweep('analogies', check);
   assert.deepStrictEqual(Object.keys(rules).sort(), ['add', 'cube', 'div', 'lin', 'mirror', 'mul', 'pos', 'reverse', 'shift', 'square']);
+  // a wider net: a second reading that lands on an option is rare, and the small levels are where it happens
+  let numeric = 0;
+  [1, 2, 4, 6, 8, 10, 12, 20, 40, 60].forEach(function (L) {
+    for (let k = 0; k < 600; k++) {
+      const seed = (k * 2654435761 + L * 31) >>> 0;
+      try {
+        const p = make('analogies', L, seed);
+        if (p.meta[1] === 'num') numeric++;
+        check(p);
+      } catch (e) { e.message = 'analogies level ' + L + ' seed ' + seed + ': ' + e.message; throw e; }
+    }
+  });
+  assert.ok(numeric >= 3000, 'number analogies in the wider sample: ' + numeric);
+  // With dice stuck on their lowest roll every attempt repeats its example as the query, so the
+  // generator runs out of tries and hands out its stock puzzle. That one has to pass as well.
+  const stuck = {
+    next: function () { return 0; },
+    int: function (lo, hi) { return Math.min(lo, hi); },
+    pick: function (arr) { return arr[0]; },
+    chance: function (pr) { return 0 < pr; },
+    shuffle: function (arr) { const out = arr.slice(); for (let i = out.length - 1; i > 0; i--) { const x = out[i]; out[i] = out[0]; out[0] = x; } return out; },
+    sample: function (arr, k) { return stuck.shuffle(arr).slice(0, Math.min(k, arr.length)); },
+    weighted: function (items) { return items[0]; }
+  };
+  check(JSON.parse(JSON.stringify(sk('analogies').gen(1, stuck))));
   const addend = function (p) { return p.meta[4][0] === 'add' ? Math.abs(p.meta[4][1]) : null; };
   rising('analogies addend', [[1, largest('analogies', 1, 200, addend)], [20, largest('analogies', 20, 1500, addend)], [60, largest('analogies', 60, 1500, addend)]]);
 });
