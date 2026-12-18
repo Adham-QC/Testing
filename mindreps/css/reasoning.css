@@ -81,7 +81,9 @@
 .rsn-score.hit { background: var(--good); color: var(--bg); }
 .rsn-score.near { box-shadow: inset 0 0 0 2.5px var(--star); color: var(--text); }
 .rsn-score.near + .rsn-score, .rsn-score.hit + .rsn-score { margin-inline-start: 0; }
-.rsn-score.zero { opacity: .5; }
+/* a zero count steps back without going faint: outline only, muted digit */
+.rsn-score.zero { color: var(--muted); }
+.rsn-score.hit.zero { background: none; box-shadow: inset 0 0 0 2.5px var(--good); }
 .rsn-clue.guess { margin-top: 8px; padding-inline-end: 72px; }
 .rsn-digit.slot { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
 .rsn-digit.slot.next { box-shadow: inset 0 0 0 2.5px var(--accent-text); }

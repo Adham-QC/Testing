@@ -37,7 +37,7 @@
 
   function candidates(domain) {
     return MR.skillList.filter(function (s) {
-      return s.domain === domain && !s.special && MR.engines[s.engine] !== undefined && MR.levels.unlocked(s);
+      return s.domain === domain && !s.special && !s.planned && MR.engines[s.engine] !== undefined && MR.levels.unlocked(s);
     });
   }
 

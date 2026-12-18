@@ -90,6 +90,8 @@
       (function (i) {
         var c = h('button.tile', { type: 'button', 'data-i': i });
         if (o.label) { var l = o.label(i); if (l != null) c.textContent = l; }
+        // blank squares still need a name for screen readers
+        if (!c.textContent) c.setAttribute('aria-label', MR.t('Row {r}, column {c}', { r: Math.floor(i / o.cols) + 1, c: i % o.cols + 1 }));
         if (o.onTap) c.addEventListener('pointerdown', function (e) { e.preventDefault(); if (!c.disabled) o.onTap(i, c); });
         cells.push(c); el.appendChild(c);
       })(i);

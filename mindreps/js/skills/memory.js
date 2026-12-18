@@ -268,7 +268,8 @@
       if (r.chance(0.5) || a <= b) { lhs = a + ' + ' + b; val = a + b; } else { lhs = a + ' ' + Mn + ' ' + b; val = a - b; }
     } else if (L <= 8) {
       a = r.int(2, 9); b = r.int(2, 9); c = r.int(1, 9);
-      if (r.chance(0.5)) { lhs = a + ' ' + T + ' ' + b + ' + ' + c; val = a * b + c; } else { lhs = a + ' ' + T + ' ' + b + ' ' + Mn + ' ' + c; val = a * b - c; }
+      // no negative results: only a true sum could show one, which would give the answer away
+      if (r.chance(0.5) || a * b <= c) { lhs = a + ' ' + T + ' ' + b + ' + ' + c; val = a * b + c; } else { lhs = a + ' ' + T + ' ' + b + ' ' + Mn + ' ' + c; val = a * b - c; }
     } else {
       a = r.int(3, 12); b = r.int(3, 9); c = r.int(2, Math.min(60, 10 + 2 * L));
       if (r.chance(0.5)) { lhs = a + ' ' + T + ' ' + b + ' + ' + c; val = a * b + c; } else { lhs = c + ' + ' + a + ' ' + T + ' ' + b; val = c + a * b; }
@@ -582,7 +583,8 @@
     n: function (L) { return palaceLen(L) >= 7 ? 1 : 2; },
     time: 4.5,
     gen: function (L, r) {
-      var k = palaceLen(L), items = r.sample(D.nouns, k), places = D.loci.slice(0, k);
+      // things that are themselves stops on the route (sofa, fridge, oven, bridge) are left out
+      var k = palaceLen(L), items = r.sample(without(D.nouns, D.loci), k), places = D.loci.slice(0, k);
       var tests = r.sample(items.map(function (_, i) { return i; }), Math.min(k, 8)).map(function (i) {
         // neighbours on the route are the natural mix-ups
         var nearBy = [], far = [];
@@ -649,15 +651,7 @@
     }
   };
 
-  // The normal picker must never choose a scheduled-only skill.
-  var basePick = MR.planner.pickSkill;
-  MR.planner.pickSkill = function (domain, rng, used, day, yesterday, preferGroup) {
-    var mask = {}, k;
-    for (k in used) mask[k] = used[k];
-    MR.skillList.forEach(function (s) { if (s.planned) mask[s.id] = 1; });
-    return basePick.call(MR.planner, domain, rng, mask, day, yesterday, preferGroup);
-  };
-
+  // Skills marked `planned` are placed by the hook below; the planner's own picker skips them.
   MR.planner.addons.push(function (items, day, rng, setIndex) {
     if (setIndex) return;                                    // extra sets stay as they are
     var at = items.length && items[0].k === 'facts' ? 1 : 0;

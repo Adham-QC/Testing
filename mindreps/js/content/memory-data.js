@@ -100,9 +100,9 @@
         q: { hobby: 'What kind of class was it that evening?', room: 'Which room was the evening class in?' } }
     ] },
     { id: 'parcel', lines: [
-      { t: '{name} works as a {job} in {city}.',
+      { t: 'A parcel came for {name}, who works as a {job} in {city}.',
         q: { name: 'Who got the parcel?', job: 'What is the job of the person who got the parcel?', city: 'In which city does the person who got the parcel work?' } },
-      { t: 'On {day} morning a parcel arrived at {time}, sent by {name2}.',
+      { t: 'It arrived on {day} morning at {time}, sent by {name2}.',
         q: { day: 'On which day did the parcel arrive?', time: 'What time did the parcel arrive?', name2: 'Who sent the parcel?' } },
       { t: 'Inside were {n} {color} {thing}s and a note.',
         q: { n: 'How many things were in the parcel?', color: 'What colour were the things in the parcel?', thing: 'What was in the parcel?' } },
